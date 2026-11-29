@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 
 import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
+import OrderDetails from './components/OrderDetails';
 
 import { getOrders, createOrder } from '../../services/orders';
 import { getCustomers } from '../../services/customers';
@@ -19,6 +20,7 @@ function OrdersPage() {
 
     const [searchTerm, setSearchTerm] = useState('');
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [services, setServices] = useState<LaundryService[]>([]);
@@ -89,6 +91,15 @@ function OrdersPage() {
 
         loadFormOptions();
     }, []);
+
+    async function refreshOrders() {
+        try {
+            const data = await getOrders();
+            setOrders(data);
+        } catch {
+            setError('Não foi possível atualizar as encomendas.');
+        }
+    }
 
     function handleServiceChange(index: number, serviceId: string) {
         setOrderItems((currentItems) =>
@@ -552,7 +563,11 @@ function OrdersPage() {
                                 </tr>
                             ) : (
                                 filteredOrders.map((order) => (
-                                    <tr key={order.id}>
+                                    <tr
+                                        key={order.id}
+                                        onClick={() => setSelectedOrder(order)}
+                                        className="cursor-pointer transition hover:bg-gray-50"
+                                    >
                                         <td className="px-5 py-4 font-medium">
                                             #{order.id}
                                         </td>
@@ -596,6 +611,14 @@ function OrdersPage() {
                     </table>
                 </div>
             </Card>
+
+            {selectedOrder && (
+                <OrderDetails
+                    order={selectedOrder}
+                    onClose={() => setSelectedOrder(null)}
+                    onUpdated={refreshOrders}
+                />
+            )}
         </div>
     );
 }
