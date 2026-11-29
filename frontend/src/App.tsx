@@ -7,6 +7,7 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import MainLayout from './components/layout/MainLayout';
 import OrdersPage from './pages/Orders';
 import CustomersPage from './pages/Customers';
+import ServicesPage from './pages/Services';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/orders" element={<OrdersPage />} />
               <Route path="/customers" element={<CustomersPage />} />
+              <Route path="/services" element={<ServicesPage />} />
             </Route>
           </Route>
         </Routes>
