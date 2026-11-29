@@ -108,7 +108,7 @@ function CustomersPage() {
                         setFormError('');
                         setSuccessMessage('');
                     }}
-                    className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1c473f]"
+                    className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#1c4b42]"
                 >
                     {formOpen ? 'Cancelar' : '+ Novo cliente'}
                 </button>
@@ -213,7 +213,7 @@ function CustomersPage() {
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1c473f] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1c463e] disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {isSubmitting ? 'A registar...' : 'Registar cliente'}
                             </button>
