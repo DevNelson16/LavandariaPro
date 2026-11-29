@@ -25,21 +25,26 @@ function OrdersPage() {
     const [isLoadingOptions, setIsLoadingOptions] = useState(true);
 
     const [selectedCustomerId, setSelectedCustomerId] = useState('');
-    const [selectedServiceId, setSelectedServiceId] = useState('');
-    const [quantity, setQuantity] = useState(1);
+
+    const [orderItems, setOrderItems] = useState<
+        { serviceId: string; quantity: number }[]
+    >([{ serviceId: '', quantity: 1 }]);
+
     const [estimatedDeliveryAt, setEstimatedDeliveryAt] = useState('');
     const [notes, setNotes] = useState('');
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
 
-    const selectedService = services.find(
-        (service) => service.id === Number(selectedServiceId)
-    );
+    const total = orderItems.reduce((sum, item) => {
+        const service = services.find(
+            (service) => service.id === Number(item.serviceId)
+        );
 
-    const subtotal = selectedService
-        ? Number(selectedService.price) * quantity
-        : 0;
+        if (!service) return sum;
+
+        return sum + Number(service.price) * item.quantity;
+    }, 0);
 
     const filteredOrders = orders.filter((order) => {
         const search = searchTerm.toLowerCase().trim();
@@ -85,18 +90,66 @@ function OrdersPage() {
         loadFormOptions();
     }, []);
 
+    function handleServiceChange(index: number, serviceId: string) {
+        setOrderItems((currentItems) =>
+            currentItems.map((item, itemIndex) =>
+                itemIndex === index
+                    ? { ...item, serviceId }
+                    : item
+            )
+        );
+    }
+
+    function handleQuantityChange(index: number, quantity: number) {
+        setOrderItems((currentItems) =>
+            currentItems.map((item, itemIndex) =>
+                itemIndex === index
+                    ? { ...item, quantity: Math.max(1, quantity) }
+                    : item
+            )
+        );
+    }
+
+    function handleAddService() {
+        setOrderItems((currentItems) => [
+            ...currentItems,
+            { serviceId: '', quantity: 1 },
+        ]);
+    }
+
+    function handleRemoveService(index: number) {
+        setOrderItems((currentItems) =>
+            currentItems.filter((_, itemIndex) => itemIndex !== index)
+        );
+    }
+
     async function handleCreateOrder(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         setFormError(null);
 
-        if (!selectedCustomerId || !selectedServiceId) {
-            setFormError('Seleciona um cliente e um serviço.');
+        if (!selectedCustomerId) {
+            setFormError('Seleciona um cliente.');
             return;
         }
 
-        if (quantity < 1 || !Number.isInteger(quantity)) {
-            setFormError('A quantidade deve ser um número inteiro igual ou superior a 1.');
+        if (
+            orderItems.length === 0 ||
+            orderItems.some(
+                (item) =>
+                    !item.serviceId ||
+                    item.quantity < 1 ||
+                    !Number.isInteger(item.quantity)
+            )
+        ) {
+            setFormError('Adiciona pelo menos um serviço válido.');
+            return;
+        }
+
+        const selectedServiceIds = orderItems.map((item) => item.serviceId);
+
+        if (new Set(selectedServiceIds).size !== selectedServiceIds.length) {
+            setFormError('Não podes adicionar o mesmo serviço mais do que uma vez. Ajusta a quantidade desse serviço.');
             return;
         }
 
@@ -107,20 +160,17 @@ function OrdersPage() {
                 customerId: Number(selectedCustomerId),
                 estimatedDeliveryAt: estimatedDeliveryAt || undefined,
                 notes: notes.trim() || undefined,
-                items: [
-                    {
-                        serviceId: Number(selectedServiceId),
-                        quantity,
-                    },
-                ],
+                items: orderItems.map((item) => ({
+                    serviceId: Number(item.serviceId),
+                    quantity: item.quantity,
+                })),
             });
 
             const updatedOrders = await getOrders();
             setOrders(updatedOrders);
 
             setSelectedCustomerId('');
-            setSelectedServiceId('');
-            setQuantity(1);
+            setOrderItems([{ serviceId: '', quantity: 1 }]);
             setEstimatedDeliveryAt('');
             setNotes('');
 
@@ -210,80 +260,6 @@ function OrdersPage() {
 
                             <div>
                                 <label className="mb-2 block text-sm font-medium text-text-main">
-                                    Serviço
-                                </label>
-
-                                <select
-                                    required
-                                    value={selectedServiceId}
-                                    onChange={(event) =>
-                                        setSelectedServiceId(event.target.value)
-                                    }
-                                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                                    disabled={isLoadingOptions}
-                                >
-                                    <option value="" disabled>
-                                        {isLoadingOptions
-                                            ? 'A carregar serviços...'
-                                            : 'Selecionar serviço'}
-                                    </option>
-
-                                    {services.map((service) => (
-                                        <option
-                                            key={service.id}
-                                            value={service.id}
-                                        >
-                                            {service.name} —{' '}
-                                            {Number(service.price).toLocaleString(
-                                                'pt-PT',
-                                                {
-                                                    style: 'currency',
-                                                    currency: 'EUR',
-                                                }
-                                            )}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-text-main">
-                                    Quantidade
-                                </label>
-
-                                <input
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    required
-                                    value={quantity}
-                                    onChange={(event) =>
-                                        setQuantity(
-                                            Math.max(
-                                                1,
-                                                Number(event.target.value) || 1
-                                            )
-                                        )
-                                    }
-                                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-text-main">
-                                    Subtotal
-                                </label>
-
-                                <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm font-semibold text-text-main">
-                                    {subtotal.toLocaleString('pt-PT', {
-                                        style: 'currency',
-                                        currency: 'EUR',
-                                    })}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-text-main">
                                     Data prevista de entrega
                                 </label>
 
@@ -296,22 +272,185 @@ function OrdersPage() {
                                     className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                                 />
                             </div>
+                        </div>
 
-                            <div className="md:col-span-2">
-                                <label className="mb-2 block text-sm font-medium text-text-main">
-                                    Observações
-                                </label>
+                        <div className="mt-6">
+                            <div className="mb-4 flex items-center justify-between">
+                                <h3 className="text-base font-semibold text-text-main">
+                                    Serviços
+                                </h3>
 
-                                <textarea
-                                    rows={3}
-                                    value={notes}
-                                    onChange={(event) =>
-                                        setNotes(event.target.value)
-                                    }
-                                    placeholder="Observações sobre a encomenda..."
-                                    className="w-full resize-none rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                                />
+                                <button
+                                    type="button"
+                                    onClick={handleAddService}
+                                    className="rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/5"
+                                >
+                                    + Adicionar serviço
+                                </button>
                             </div>
+
+                            <div className="space-y-4">
+                                {orderItems.map((item, index) => {
+                                    const selectedService = services.find(
+                                        (service) =>
+                                            service.id === Number(item.serviceId)
+                                    );
+
+                                    const itemSubtotal = selectedService
+                                        ? Number(selectedService.price) *
+                                        item.quantity
+                                        : 0;
+
+                                    const availableServices = services.filter(
+                                        (service) =>
+                                            service.id === Number(item.serviceId) ||
+                                            !orderItems.some(
+                                                (otherItem, otherIndex) =>
+                                                    otherIndex !== index &&
+                                                    Number(otherItem.serviceId) ===
+                                                    service.id
+                                            )
+                                    );
+
+                                    return (
+                                        <div
+                                            key={index}
+                                            className="rounded-lg border border-gray-200 bg-gray-50 p-4"
+                                        >
+                                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                                <div className="sm:col-span-2">
+                                                    <label className="mb-2 block text-sm font-medium text-text-main">
+                                                        Serviço
+                                                    </label>
+
+                                                    <select
+                                                        required
+                                                        value={item.serviceId}
+                                                        onChange={(event) =>
+                                                            handleServiceChange(
+                                                                index,
+                                                                event.target.value
+                                                            )
+                                                        }
+                                                        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                                        disabled={isLoadingOptions}
+                                                    >
+                                                        <option
+                                                            value=""
+                                                            disabled
+                                                        >
+                                                            Selecionar serviço
+                                                        </option>
+
+                                                        {availableServices.map(
+                                                            (service) => (
+                                                                <option
+                                                                    key={service.id}
+                                                                    value={service.id}
+                                                                >
+                                                                    {service.name} —{' '}
+                                                                    {Number(
+                                                                        service.price
+                                                                    ).toLocaleString(
+                                                                        'pt-PT',
+                                                                        {
+                                                                            style: 'currency',
+                                                                            currency: 'EUR',
+                                                                        }
+                                                                    )}
+                                                                </option>
+                                                            )
+                                                        )}
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label className="mb-2 block text-sm font-medium text-text-main">
+                                                        Quantidade
+                                                    </label>
+
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        step="1"
+                                                        required
+                                                        value={item.quantity}
+                                                        onChange={(event) =>
+                                                            handleQuantityChange(
+                                                                index,
+                                                                Number(
+                                                                    event.target.value
+                                                                ) || 1
+                                                            )
+                                                        }
+                                                        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                                <p className="text-sm text-text-muted">
+                                                    Subtotal:{' '}
+                                                    <span className="font-semibold text-text-main">
+                                                        {itemSubtotal.toLocaleString(
+                                                            'pt-PT',
+                                                            {
+                                                                style: 'currency',
+                                                                currency: 'EUR',
+                                                            }
+                                                        )}
+                                                    </span>
+                                                </p>
+
+                                                {orderItems.length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleRemoveService(
+                                                                index
+                                                            )
+                                                        }
+                                                        className="self-start text-sm font-medium text-danger transition hover:opacity-80"
+                                                    >
+                                                        Remover serviço
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm text-text-muted">
+                                    Total da encomenda
+                                </span>
+
+                                <span className="text-xl font-bold text-text-main">
+                                    {total.toLocaleString('pt-PT', {
+                                        style: 'currency',
+                                        currency: 'EUR',
+                                    })}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="mt-6">
+                            <label className="mb-2 block text-sm font-medium text-text-main">
+                                Observações
+                            </label>
+
+                            <textarea
+                                rows={3}
+                                value={notes}
+                                onChange={(event) =>
+                                    setNotes(event.target.value)
+                                }
+                                placeholder="Observações sobre a encomenda..."
+                                className="w-full resize-none rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                            />
                         </div>
 
                         {formError && (
@@ -424,7 +563,10 @@ function OrdersPage() {
 
                                         <td className="px-5 py-4">
                                             {order.items
-                                                .map((item) => item.service.name)
+                                                .map(
+                                                    (item) =>
+                                                        `${item.quantity}x ${item.service.name}`
+                                                )
                                                 .join(', ')}
                                         </td>
 
