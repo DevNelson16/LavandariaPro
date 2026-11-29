@@ -1,10 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
+
 import {
   getCustomers,
   createCustomer,
   updateCustomer,
+  deactivateCustomer,
 } from '../../services/customers';
+
 import type { Customer } from '../../types/customers';
+import { useAuth } from '../../context/Auth';
 
 function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -22,6 +26,9 @@ function CustomersPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+
+  const { employee } = useAuth();
+  const isAdmin = employee?.role === 'ADMIN';
 
   useEffect(() => {
     async function loadCustomers() {
@@ -125,6 +132,27 @@ function CustomersPage() {
     }
   }
 
+  async function handleDeactivateCustomer(customerId: number) {
+    const confirmed = window.confirm(
+      'Tens a certeza de que pretendes desativar este cliente?',
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deactivateCustomer(customerId);
+
+      setCustomers((currentCustomers) =>
+        currentCustomers.filter((customer) => customer.id !== customerId),
+      );
+
+      setSuccessMessage('Cliente desativado com sucesso.');
+      setError('');
+    } catch {
+      setError('Não foi possível desativar o cliente.');
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -141,7 +169,7 @@ function CustomersPage() {
         <button
           type="button"
           onClick={handleNewCustomer}
-          className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover-[#1c473f]"
+          className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
         >
           + Novo cliente
         </button>
@@ -246,7 +274,7 @@ function CustomersPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover-[#1c473f] disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
                   ? 'A guardar...'
@@ -285,9 +313,7 @@ function CustomersPage() {
             A carregar clientes...
           </p>
         ) : error ? (
-          <p className="py-10 text-center text-sm text-red-600">
-            {error}
-          </p>
+          <p className="py-10 text-center text-sm text-red-600">{error}</p>
         ) : filteredCustomers.length === 0 ? (
           <p className="py-10 text-center text-sm text-text-muted">
             Nenhum cliente encontrado.
@@ -328,13 +354,27 @@ function CustomersPage() {
                     </td>
 
                     <td className="px-4 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleEditCustomer(customer)}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        Editar
-                      </button>
+                      <div className="flex items-center justify-end gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleEditCustomer(customer)}
+                          className="text-primary transition hover:text-primary-hover"
+                        >
+                          Editar
+                        </button>
+
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeactivateCustomer(customer.id)
+                            }
+                            className="text-red-600 transition hover:text-red-700"
+                          >
+                            Desativar
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
