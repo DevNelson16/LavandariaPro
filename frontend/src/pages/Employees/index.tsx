@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import Card from '../../components/ui/Card';
-import { getEmployees } from '../../services/employees';
+import {
+    getEmployees,
+    updateEmployeeStatus,
+} from '../../services/employees';
 import type { Employee } from '../../types/employees';
 import CreateEmployeeForm from './components/CreateEmployesForm';
 import EditEmployeeForm from './components/EditEmployeeForm';
@@ -12,6 +15,9 @@ function EmployeesPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState<number | null>(null);
+    const [statusError, setStatusError] = useState<string | null>(null);
 
     const loadEmployees = useCallback(async () => {
         try {
@@ -28,6 +34,31 @@ function EmployeesPage() {
     useEffect(() => {
         loadEmployees();
     }, [loadEmployees]);
+
+    const handleToggleStatus = async (employee: Employee) => {
+        const newStatus = !employee.active;
+
+        if (!newStatus) {
+            const confirmed = window.confirm(
+                `Tens a certeza de que pretendes desativar ${employee.name}?`
+            );
+
+            if (!confirmed) return;
+        }
+
+        try {
+            setStatusError(null);
+            setIsUpdatingStatus(employee.id);
+
+            await updateEmployeeStatus(employee.id, newStatus);
+
+            await loadEmployees();
+        } catch {
+            setStatusError('Não foi possível atualizar o estado do funcionário.');
+        } finally {
+            setIsUpdatingStatus(null);
+        }
+    };
 
     const filteredEmployees = employees.filter((employee) => {
         const search = searchTerm.toLowerCase().trim();
@@ -87,6 +118,11 @@ function EmployeesPage() {
                     </p>
                 </Card>
             </div>
+            {statusError && (
+                <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+                    {statusError}
+                </p>
+            )}
 
             <Card className="overflow-hidden">
                 <div className="flex flex-col gap-4 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -155,11 +191,10 @@ function EmployeesPage() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-                                                employee.role === 'ADMIN'
-                                                    ? 'bg-primary/10 text-primary'
-                                                    : 'bg-gray-100 text-gray-700'
-                                            }`}>
+                                            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${employee.role === 'ADMIN'
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-gray-100 text-gray-700'
+                                                }`}>
                                                 {employee.role === 'ADMIN'
                                                     ? 'Administrador'
                                                     : 'Funcionário'}
@@ -167,11 +202,10 @@ function EmployeesPage() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-                                                employee.active
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : 'bg-red-100 text-red-800'
-                                            }`}>
+                                            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${employee.active
+                                                ? 'bg-green-100 text-green-800'
+                                                : 'bg-red-100 text-red-800'
+                                                }`}>
                                                 {employee.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </td>
@@ -187,6 +221,22 @@ function EmployeesPage() {
                                                 className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-text-main transition hover:bg-gray-100"
                                             >
                                                 Editar
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleStatus(employee)}
+                                                disabled={isUpdatingStatus === employee.id}
+                                                className={`ml-2 rounded-md border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${employee.active
+                                                    ? 'border-red-200 text-red-700 hover:bg-red-50'
+                                                    : 'border-green-200 text-green-700 hover:bg-green-50'
+                                                    }`}
+                                            >
+                                                {isUpdatingStatus === employee.id
+                                                    ? 'A atualizar...'
+                                                    : employee.active
+                                                        ? 'Desativar'
+                                                        : 'Ativar'}
                                             </button>
                                         </td>
                                     </tr>
