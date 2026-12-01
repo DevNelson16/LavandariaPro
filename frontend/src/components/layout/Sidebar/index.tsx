@@ -1,16 +1,23 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../../context/Auth';
 
 const navigationItems = [
     { label: 'Painel de gestão', path: '/dashboard', icon: '▦' },
     { label: 'Encomendas', path: '/orders', icon: '▤' },
     { label: 'Clientes', path: '/customers', icon: '♙' },
     { label: 'Serviços', path: '/services', icon: '◈' },
-    { label: 'Funcionários', path: '/employees', icon: '♧' },
+    { label: 'Funcionários', path: '/employees', icon: '♧', adminOnly: true },
     { label: 'Pagamentos', path: '/payments', icon: '€' },
     { label: 'Relatórios', path: '/reports', icon: '▥' },
 ];
 
 function Sidebar() {
+    const { employee } = useAuth();
+
+    const filteredItems = navigationItems.filter(
+        (item) => !item.adminOnly || employee?.role === 'ADMIN',
+    );
+
     return (
         <aside className="flex min-h-screen w-64 flex-col border-r border-gray-200 bg-white">
             <div className="border-b border-gray-100 px-6 py-6">
@@ -29,7 +36,7 @@ function Sidebar() {
                 </p>
 
                 <div className="space-y-1">
-                    {navigationItems.map((item) => (
+                    {filteredItems.map((item) => (
                         <NavLink
                             key={item.path}
                             to={item.path}
