@@ -3,6 +3,7 @@ import Card from '../../components/ui/Card';
 import { getEmployees } from '../../services/employees';
 import type { Employee } from '../../types/employees';
 import CreateEmployeeForm from './components/CreateEmployesForm';
+import EditEmployeeForm from './components/EditEmployeeForm';
 
 function EmployeesPage() {
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -10,6 +11,7 @@ function EmployeesPage() {
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
 
     const loadEmployees = useCallback(async () => {
         try {
@@ -116,25 +118,26 @@ function EmployeesPage() {
                                 <th className="px-5 py-4 font-medium">Cargo</th>
                                 <th className="px-5 py-4 font-medium">Estado</th>
                                 <th className="px-5 py-4 font-medium">Data de registo</th>
+                                <th className="px-5 py-4 text-right font-medium">Ações</th>
                             </tr>
                         </thead>
 
                         <tbody className="divide-y divide-gray-100">
                             {isLoading ? (
                                 <tr>
-                                    <td colSpan={5} className="p-6 text-center text-text-muted">
+                                    <td colSpan={6} className="p-6 text-center text-text-muted">
                                         A carregar funcionários...
                                     </td>
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan={5} className="p-6 text-center text-red-600">
+                                    <td colSpan={6} className="p-6 text-center text-red-600">
                                         {error}
                                     </td>
                                 </tr>
                             ) : filteredEmployees.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="p-6 text-center text-text-muted">
+                                    <td colSpan={6} className="p-6 text-center text-text-muted">
                                         {searchTerm
                                             ? 'Nenhum funcionário corresponde à pesquisa.'
                                             : 'Ainda não existem funcionários.'}
@@ -176,6 +179,16 @@ function EmployeesPage() {
                                         <td className="px-5 py-4 text-text-muted">
                                             {new Date(employee.createdAt).toLocaleDateString('pt-PT')}
                                         </td>
+
+                                        <td className="px-5 py-4 text-right">
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedEmployee(employee)}
+                                                className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-text-main transition hover:bg-gray-100"
+                                            >
+                                                Editar
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))
                             )}
@@ -188,6 +201,14 @@ function EmployeesPage() {
                 <CreateEmployeeForm
                     onClose={() => setIsCreateModalOpen(false)}
                     onCreated={loadEmployees}
+                />
+            )}
+
+            {selectedEmployee && (
+                <EditEmployeeForm
+                    employee={selectedEmployee}
+                    onClose={() => setSelectedEmployee(null)}
+                    onUpdated={loadEmployees}
                 />
             )}
         </div>
