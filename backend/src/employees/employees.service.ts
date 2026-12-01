@@ -15,6 +15,23 @@ import { hash } from 'bcryptjs';
 export class EmployeesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // VERIFICAR SE EXISTE OUTRO ADMINISTRADOR ATIVO
+  private async ensureAnotherActiveAdminExists(id: number) {
+    const otherAdmins = await this.prisma.employee.count({
+      where: {
+        id: { not: id },
+        role: 'ADMIN',
+        active: true,
+      },
+    });
+
+    if (otherAdmins === 0) {
+      throw new ConflictException(
+        'Não é possível remover o último administrador ativo.',
+      );
+    }
+  }
+
   // LISTAR FUNCIONÁRIOS
   async findAll() {
     return this.prisma.employee.findMany({
@@ -92,7 +109,7 @@ export class EmployeesService {
 
   // ATUALIZAR FUNCIONÁRIO
   async update(id: number, data: UpdateEmployeeDto) {
-    await this.findOne(id);
+    const employee = await this.findOne(id);
 
     if (data.email) {
       const existingEmployee = await this.prisma.employee.findFirst({
@@ -107,6 +124,15 @@ export class EmployeesService {
           'Este email já pertence a outro funcionário.',
         );
       }
+    }
+
+    if (
+      employee.active &&
+      employee.role === 'ADMIN' &&
+      data.role !== undefined &&
+      data.role !== 'ADMIN'
+    ) {
+      await this.ensureAnotherActiveAdminExists(id);
     }
 
     const updateData: Prisma.EmployeeUpdateInput = {};
@@ -142,20 +168,36 @@ export class EmployeesService {
   }
 
   // ATIVAR OU DESATIVAR FUNCIONÁRIO
-  async setActive(id: number, active: boolean) {
-    await this.findOne(id);
+async setActive(id: number, active: boolean, requesterId: number) {
+  const employee = await this.findOne(id);
 
-    return this.prisma.employee.update({
-      where: { id },
-      data: { active },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        active: true,
-        createdAt: true,
-      },
-    });
+  // Impedir que o administrador desative a própria conta
+  if (!active && id === requesterId) {
+    throw new ConflictException(
+      'Não podes desativar a tua própria conta.',
+    );
   }
+
+  // Impedir a desativação do último administrador ativo
+  if (
+    !active &&
+    employee.active &&
+    employee.role === 'ADMIN'
+  ) {
+    await this.ensureAnotherActiveAdminExists(id);
+  }
+
+  return this.prisma.employee.update({
+    where: { id },
+    data: { active },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      active: true,
+      createdAt: true,
+    },
+  });
+}
 }
