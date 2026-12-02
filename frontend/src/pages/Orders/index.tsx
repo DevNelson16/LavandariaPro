@@ -8,12 +8,18 @@ import OrderDetails from './components/OrderDetails';
 import { getOrders, createOrder } from '../../services/orders';
 import { getCustomers } from '../../services/customers';
 import { getServices } from '../../services/services';
+import { getEmployees } from '../../services/employees';
+import { useAuth } from '../../context/Auth';
 
 import type { Order } from '../../types/orders';
 import type { Customer } from '../../types/customers';
 import type { LaundryService } from '../../types/services';
+import type { Employee } from '../../types/employees';
 
 function OrdersPage() {
+    const { employee: currentEmployee } = useAuth();
+    const isAdmin = currentEmployee?.role === 'ADMIN';
+
     const [orders, setOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -24,6 +30,8 @@ function OrdersPage() {
 
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [services, setServices] = useState<LaundryService[]>([]);
+    const [employees, setEmployees] = useState<Employee[]>([]);
+    const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
     const [isLoadingOptions, setIsLoadingOptions] = useState(true);
 
     const [selectedCustomerId, setSelectedCustomerId] = useState('');
@@ -75,22 +83,35 @@ function OrdersPage() {
     useEffect(() => {
         async function loadFormOptions() {
             try {
-                const [customersData, servicesData] = await Promise.all([
-                    getCustomers(),
-                    getServices(),
-                ]);
+                const [customersData, servicesData, employeesData] =
+                    await Promise.all([
+                        getCustomers(),
+                        getServices(),
+                        isAdmin ? getEmployees() : Promise.resolve([]),
+                    ]);
 
-                setCustomers(customersData.filter((customer) => customer.active));
-                setServices(servicesData.filter((service) => service.active));
+                setCustomers(
+                    customersData.filter((customer) => customer.active)
+                );
+
+                setServices(
+                    servicesData.filter((service) => service.active)
+                );
+
+                setEmployees(
+                    employeesData.filter((item) => item.active)
+                );
             } catch {
-                setError('Não foi possível carregar os clientes e serviços.');
+                setError(
+                    'Não foi possível carregar os clientes, serviços e funcionários.'
+                );
             } finally {
                 setIsLoadingOptions(false);
             }
         }
 
         loadFormOptions();
-    }, []);
+    }, [isAdmin]);
 
     async function refreshOrders() {
         try {
@@ -157,10 +178,17 @@ function OrdersPage() {
             return;
         }
 
-        const selectedServiceIds = orderItems.map((item) => item.serviceId);
+        const selectedServiceIds = orderItems.map(
+            (item) => item.serviceId
+        );
 
-        if (new Set(selectedServiceIds).size !== selectedServiceIds.length) {
-            setFormError('Não podes adicionar o mesmo serviço mais do que uma vez. Ajusta a quantidade desse serviço.');
+        if (
+            new Set(selectedServiceIds).size !==
+            selectedServiceIds.length
+        ) {
+            setFormError(
+                'Não podes adicionar o mesmo serviço mais do que uma vez. Ajusta a quantidade desse serviço.'
+            );
             return;
         }
 
@@ -169,8 +197,16 @@ function OrdersPage() {
         try {
             await createOrder({
                 customerId: Number(selectedCustomerId),
-                estimatedDeliveryAt: estimatedDeliveryAt || undefined,
+
+                ...(isAdmin && selectedEmployeeId
+                    ? { employeeId: Number(selectedEmployeeId) }
+                    : {}),
+
+                estimatedDeliveryAt:
+                    estimatedDeliveryAt || undefined,
+
                 notes: notes.trim() || undefined,
+
                 items: orderItems.map((item) => ({
                     serviceId: Number(item.serviceId),
                     quantity: item.quantity,
@@ -181,6 +217,7 @@ function OrdersPage() {
             setOrders(updatedOrders);
 
             setSelectedCustomerId('');
+            setSelectedEmployeeId('');
             setOrderItems([{ serviceId: '', quantity: 1 }]);
             setEstimatedDeliveryAt('');
             setNotes('');
@@ -268,6 +305,36 @@ function OrdersPage() {
                                     ))}
                                 </select>
                             </div>
+
+                            {isAdmin && (
+                                <div>
+                                    <label className="mb-2 block text-sm font-medium text-text-main">
+                                        Funcionário responsável
+                                    </label>
+
+                                    <select
+                                        value={selectedEmployeeId}
+                                        onChange={(event) =>
+                                            setSelectedEmployeeId(event.target.value)
+                                        }
+                                        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                        disabled={isLoadingOptions}
+                                    >
+                                        <option value="">
+                                            Sem atribuição
+                                        </option>
+
+                                        {employees.map((item) => (
+                                            <option
+                                                key={item.id}
+                                                value={item.id}
+                                            >
+                                                {item.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
 
                             <div>
                                 <label className="mb-2 block text-sm font-medium text-text-main">
@@ -417,9 +484,7 @@ function OrdersPage() {
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            handleRemoveService(
-                                                                index
-                                                            )
+                                                            handleRemoveService(index)
                                                         }
                                                         className="self-start text-sm font-medium text-danger transition hover:opacity-80"
                                                     >
@@ -513,18 +578,23 @@ function OrdersPage() {
                                 <th className="px-5 py-4 font-medium">
                                     Encomenda
                                 </th>
+
                                 <th className="px-5 py-4 font-medium">
                                     Cliente
                                 </th>
+
                                 <th className="px-5 py-4 font-medium">
                                     Serviço
                                 </th>
+
                                 <th className="px-5 py-4 font-medium">
                                     Data
                                 </th>
+
                                 <th className="px-5 py-4 font-medium">
                                     Estado
                                 </th>
+
                                 <th className="px-5 py-4 font-medium">
                                     Valor
                                 </th>
