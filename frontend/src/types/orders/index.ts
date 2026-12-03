@@ -7,6 +7,13 @@ export type OrderStatus =
 
 export type PaymentStatus = 'PAID' | 'PENDING' | 'REFUNDED';
 
+export type OrderActivityAction =
+  | 'ORDER_CREATED'
+  | 'STATUS_CHANGED'
+  | 'NOTES_UPDATED'
+  | 'EMPLOYEE_ASSIGNED'
+  | 'DELIVERY_DATE_UPDATED';
+
 export interface OrderCustomer {
   id: number;
   name: string;
@@ -19,6 +26,16 @@ export interface OrderEmployee {
   id: number;
   name: string;
   email: string;
+}
+
+export interface OrderActivity {
+  id: number;
+  orderId: number;
+  employeeId: number;
+  action: OrderActivityAction;
+  description: string | null;
+  createdAt: string;
+  employee: OrderEmployee;
 }
 
 export interface OrderService {
@@ -57,6 +74,7 @@ export interface Order {
   employee: OrderEmployee | null;
   items: OrderItem[];
   payment: OrderPayment | null;
+  activities: OrderActivity[];
 }
 
 export interface CreateOrderItem {

@@ -58,6 +58,20 @@ export class OrdersService {
           },
         },
         payment: true,
+        orderActivities: {
+          include: {
+            employee: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
       },
     })
 
@@ -65,7 +79,12 @@ export class OrdersService {
       throw new NotFoundException('Encomenda não encontrada.')
     }
 
-    return order
+    const { orderActivities, ...orderData } = order
+
+    return {
+      ...orderData,
+      activities: orderActivities,
+    }
   }
 
   // CRIAR ENCOMENDA
@@ -253,10 +272,7 @@ export class OrdersService {
       })
 
       // REGISTAR ALTERAÇÃO DE ESTADO
-      if (
-        data.status !== undefined &&
-        data.status !== currentOrder.status
-      ) {
+      if (data.status !== undefined && data.status !== currentOrder.status) {
         await tx.orderActivity.create({
           data: {
             orderId: id,

@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Order, OrderStatus } from '../../../../types/orders';
+import type {
+    Order,
+    OrderStatus,
+    OrderActivityAction,
+} from '../../../../types/orders';
 import type { Employee } from '../../../../types/employees';
 import { useAuth } from '../../../../context/Auth';
 import { getEmployees } from '../../../../services/employees';
@@ -17,6 +21,14 @@ const statusLabels: Record<OrderStatus, string> = {
     READY: 'Pronta',
     DELIVERED: 'Entregue',
     CANCELLED: 'Cancelada',
+};
+
+const activityLabels: Record<OrderActivityAction, string> = {
+    ORDER_CREATED: 'Encomenda criada',
+    STATUS_CHANGED: 'Estado alterado',
+    NOTES_UPDATED: 'Observações atualizadas',
+    EMPLOYEE_ASSIGNED: 'Funcionário atribuído',
+    DELIVERY_DATE_UPDATED: 'Data de entrega atualizada',
 };
 
 const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
@@ -310,6 +322,44 @@ export default function OrderDetails({
                     <p className="mt-1 text-right text-xs text-[#6a7672]">
                         {notes.length}/500
                     </p>
+                </div>
+
+                <div className="mb-6">
+                    <h3 className="mb-3 font-semibold text-[#212725]">
+                        Histórico de atividades
+                    </h3>
+
+                    <div className="rounded-lg border border-gray-200">
+                        {order.activities.length === 0 ? (
+                            <p className="p-4 text-sm text-[#6b7571]">
+                                Ainda não existem atividades registadas.
+                            </p>
+                        ) : (
+                            <div className="divide-y divide-gray-100">
+                                {order.activities.map((activity) => (
+                                    <div key={activity.id} className="p-4">
+                                        <div className="flex flex-col justify-between gap-1 sm:flex-row">
+                                            <p className="text-sm font-medium text-[#252c29]">
+                                                {activityLabels[activity.action]}
+                                            </p>
+
+                                            <span className="text-xs text-[#6b7571]">
+                                                {new Date(activity.createdAt).toLocaleString('pt-PT')}
+                                            </span>
+                                        </div>
+
+                                        <p className="mt-1 text-sm text-[#66716d]">
+                                            {activity.description}
+                                        </p>
+
+                                        <p className="mt-2 text-xs text-[#6d7773]">
+                                            Realizado por: {activity.employee.name}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {error && (

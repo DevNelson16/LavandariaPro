@@ -5,7 +5,7 @@ import Card from '../../components/ui/Card';
 import StatusBadge from '../../components/ui/StatusBadge';
 import OrderDetails from './components/OrderDetails';
 
-import { getOrders, createOrder } from '../../services/orders';
+import { getOrders, getOrderById, createOrder } from '../../services/orders';
 import { getCustomers } from '../../services/customers';
 import { getServices } from '../../services/services';
 import { getEmployees } from '../../services/employees';
@@ -229,6 +229,15 @@ function OrdersPage() {
             );
         } finally {
             setIsSubmitting(false);
+        }
+    }
+
+    async function handleSelectOrder(orderId: number) {
+        try {
+            const order = await getOrderById(orderId);
+            setSelectedOrder(order);
+        } catch {
+            setError('Não foi possível carregar os detalhes da encomenda.');
         }
     }
 
@@ -635,7 +644,7 @@ function OrdersPage() {
                                 filteredOrders.map((order) => (
                                     <tr
                                         key={order.id}
-                                        onClick={() => setSelectedOrder(order)}
+                                        onClick={() => handleSelectOrder(order.id)}
                                         className="cursor-pointer transition hover:bg-gray-50"
                                     >
                                         <td className="px-5 py-4 font-medium">
