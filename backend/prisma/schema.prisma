@@ -18,7 +18,7 @@ model Customer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  orders    Order[]
+  orders Order[]
 }
 
 // FUNCIONÁRIOS
@@ -32,20 +32,21 @@ model Employee {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  orders    Order[]
+  orders     Order[]
+  activities OrderActivity[] @relation("EmployeeActivities")
 }
 
 // SERVIÇOS
 model Service {
-  id          Int         @id @default(autoincrement())
-  name        String      @unique
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
   description String?
-  price       Decimal     @db.Decimal(10, 2)
-  active      Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  price       Decimal  @db.Decimal(10, 2)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  orderItems  OrderItem[]
+  orderItems OrderItem[]
 }
 
 // ENCOMENDAS
@@ -56,16 +57,17 @@ model Order {
   status              OrderStatus @default(RECEIVED)
   total               Decimal     @db.Decimal(10, 2)
   notes               String?
-  receivedAt           DateTime    @default(now())
+  receivedAt          DateTime    @default(now())
   estimatedDeliveryAt DateTime?
   deliveredAt         DateTime?
-  createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
-  customer             Customer    @relation(fields: [customerId], references: [id])
-  employee             Employee?   @relation(fields: [employeeId], references: [id])
-  items                OrderItem[]
-  payment              Payment?
+  customer        Customer        @relation(fields: [customerId], references: [id])
+  employee        Employee?       @relation(fields: [employeeId], references: [id])
+  items           OrderItem[]
+  payment         Payment?
+  orderActivities OrderActivity[]
 }
 
 // ARTIGOS DA ENCOMENDA
@@ -78,8 +80,8 @@ model OrderItem {
   subtotal  Decimal  @db.Decimal(10, 2)
   createdAt DateTime @default(now())
 
-  order     Order    @relation(fields: [orderId], references: [id])
-  service   Service  @relation(fields: [serviceId], references: [id])
+  order   Order   @relation(fields: [orderId], references: [id])
+  service Service @relation(fields: [serviceId], references: [id])
 }
 
 // PAGAMENTOS
@@ -92,7 +94,32 @@ model Payment {
   paidAt    DateTime?
   createdAt DateTime      @default(now())
 
-  order     Order         @relation(fields: [orderId], references: [id])
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+// HISTÓRICO DE ATIVIDADES DAS ENCOMENDAS
+model OrderActivity {
+  id          Int                 @id @default(autoincrement())
+  orderId     Int
+  employeeId  Int
+  action      OrderActivityAction
+  description String?
+  createdAt   DateTime            @default(now())
+
+  order    Order    @relation(fields: [orderId], references: [id])
+  employee Employee @relation("EmployeeActivities", fields: [employeeId], references: [id])
+
+  @@index([orderId, createdAt])
+  @@index([employeeId, createdAt])
+}
+
+// TIPOS DE ATIVIDADE
+enum OrderActivityAction {
+  ORDER_CREATED
+  STATUS_CHANGED
+  NOTES_UPDATED
+  EMPLOYEE_ASSIGNED
+  DELIVERY_DATE_UPDATED
 }
 
 // ENUMS

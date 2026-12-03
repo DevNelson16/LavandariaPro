@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Order, OrderStatus } from '../../../../types/orders';
+import type { Employee } from '../../../../types/employees';
+import { useAuth } from '../../../../context/Auth';
+import { getEmployees } from '../../../../services/employees';
 import { updateOrder } from '../../../../services/orders';
 
 interface OrderDetailsProps {
@@ -24,26 +27,80 @@ const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
     CANCELLED: [],
 };
 
+function getDateInputValue(date: string | null): string {
+    if (!date) return '';
+
+    return new Date(date).toISOString().slice(0, 10);
+}
+
 export default function OrderDetails({
     order,
     onClose,
     onUpdated,
 }: OrderDetailsProps) {
+    const { employee } = useAuth();
+
+    const isAdmin = employee?.role === 'ADMIN';
+
     const [selectedStatus, setSelectedStatus] = useState<OrderStatus>(order.status);
     const [notes, setNotes] = useState(order.notes ?? '');
+    const [employees, setEmployees] = useState<Employee[]>([]);
+
+    const [selectedEmployeeId, setSelectedEmployeeId] = useState(
+        order.employee?.id.toString() ?? ''
+    );
+
+    const [selectedDeliveryDate, setSelectedDeliveryDate] = useState(
+        getDateInputValue(order.estimatedDeliveryAt)
+    );
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
     const availableStatuses = allowedTransitions[order.status];
+
+    useEffect(() => {
+        if (!isAdmin) return;
+
+        async function loadEmployees() {
+            try {
+                const data = await getEmployees();
+                setEmployees(data.filter((item) => item.active));
+            } catch {
+                setError('Não foi possível carregar os funcionários.');
+            }
+        }
+
+        loadEmployees();
+    }, [isAdmin]);
 
     async function handleUpdate() {
         try {
             setLoading(true);
             setError('');
 
+            const originalDeliveryDate = getDateInputValue(
+                order.estimatedDeliveryAt
+            );
+
             await updateOrder(order.id, {
-                status: selectedStatus !== order.status ? selectedStatus : undefined,
-                notes: notes,
+                status: selectedStatus !== order.status
+                    ? selectedStatus
+                    : undefined,
+
+                notes,
+
+                ...(isAdmin &&
+                    selectedEmployeeId &&
+                    Number(selectedEmployeeId) !== order.employee?.id && {
+                    employeeId: Number(selectedEmployeeId),
+                }),
+
+                ...(isAdmin &&
+                    selectedDeliveryDate &&
+                    selectedDeliveryDate !== originalDeliveryDate && {
+                    estimatedDeliveryAt: selectedDeliveryDate,
+                }),
             });
 
             onUpdated();
@@ -101,7 +158,9 @@ export default function OrderDetails({
                     </div>
 
                     <div className="rounded-lg border border-gray-200 p-4">
-                        <p className="mb-2 text-sm text-[#6c7873]">Estado atual</p>
+                        <p className="mb-2 text-sm text-[#6c7873]">
+                            Estado atual
+                        </p>
 
                         <p className="font-medium text-[#303835]">
                             {statusLabels[order.status]}
@@ -157,29 +216,58 @@ export default function OrderDetails({
                     </span>
                 </div>
 
-                {order.employee && (
-                    <div className="mb-6">
-                        <p className="text-sm text-[#6b7672]">
-                            Funcionário responsável
-                        </p>
+                <div className="mb-6">
+                    <label className="mb-2 block text-sm font-medium text-[#282e2c]">
+                        Funcionário responsável
+                    </label>
 
-                        <p className="mt-1 font-medium text-[#262d2b]">
-                            {order.employee.name}
-                        </p>
-                    </div>
-                )}
+                    {isAdmin ? (
+                        <select
+                            value={selectedEmployeeId}
+                            onChange={(event) =>
+                                setSelectedEmployeeId(event.target.value)
+                            }
+                            className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-[#255b51]"
+                        >
+                            <option value="">
+                                Sem funcionário atribuído
+                            </option>
 
-                {order.estimatedDeliveryAt && (
-                    <div className="mb-6">
-                        <p className="text-sm text-[#646e6a]">
-                            Entrega prevista
+                            {employees.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                    {item.name}
+                                </option>
+                            ))}
+                        </select>
+                    ) : (
+                        <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3 text-[#262d2b]">
+                            {order.employee?.name ?? 'Sem funcionário atribuído'}
                         </p>
+                    )}
+                </div>
 
-                        <p className="mt-1 font-medium text-[#252c29]">
-                            {new Date(order.estimatedDeliveryAt).toLocaleDateString('pt-PT')}
+                <div className="mb-6">
+                    <label className="mb-2 block text-sm font-medium text-[#282e2c]">
+                        Data prevista de entrega
+                    </label>
+
+                    {isAdmin ? (
+                        <input
+                            type="date"
+                            value={selectedDeliveryDate}
+                            onChange={(event) =>
+                                setSelectedDeliveryDate(event.target.value)
+                            }
+                            className="w-full rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-[#255b51]"
+                        />
+                    ) : (
+                        <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3 text-[#262d2b]">
+                            {order.estimatedDeliveryAt
+                                ? new Date(order.estimatedDeliveryAt).toLocaleDateString('pt-PT')
+                                : 'Não definida'}
                         </p>
-                    </div>
-                )}
+                    )}
+                </div>
 
                 <div className="mb-6">
                     <label className="mb-2 block text-sm font-medium text-[#282e2c]">
