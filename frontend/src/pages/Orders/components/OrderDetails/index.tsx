@@ -54,6 +54,10 @@ export default function OrderDetails({
 
     const isAdmin = employee?.role === 'ADMIN';
 
+    const isFinalized =
+        order.status === 'DELIVERED' ||
+        order.status === 'CANCELLED';
+
     const [selectedStatus, setSelectedStatus] = useState<OrderStatus>(order.status);
     const [notes, setNotes] = useState(order.notes ?? '');
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -236,6 +240,7 @@ export default function OrderDetails({
                     {isAdmin ? (
                         <select
                             value={selectedEmployeeId}
+                            disabled={isFinalized}
                             onChange={(event) =>
                                 setSelectedEmployeeId(event.target.value)
                             }
@@ -266,6 +271,7 @@ export default function OrderDetails({
                     {isAdmin ? (
                         <input
                             type="date"
+                            disabled={isFinalized}
                             value={selectedDeliveryDate}
                             onChange={(event) =>
                                 setSelectedDeliveryDate(event.target.value)
@@ -288,6 +294,7 @@ export default function OrderDetails({
 
                     <select
                         value={selectedStatus}
+                        disabled={isFinalized}
                         onChange={(event) =>
                             setSelectedStatus(event.target.value as OrderStatus)
                         }
@@ -315,6 +322,7 @@ export default function OrderDetails({
                         onChange={(event) => setNotes(event.target.value)}
                         maxLength={500}
                         rows={3}
+                        disabled={isFinalized}
                         placeholder="Observações sobre a encomenda..."
                         className="w-full resize-none rounded-lg border border-gray-300 px-3 py-3 outline-none focus:border-[#255e54]"
                     />
@@ -380,7 +388,7 @@ export default function OrderDetails({
 
                     <button
                         onClick={handleUpdate}
-                        disabled={loading}
+                        disabled={loading || isFinalized}
                         className="rounded-lg bg-[#265b51] px-4 py-2 text-white hover:bg-[#1f5249] disabled:opacity-50"
                     >
                         {loading ? 'A guardar...' : 'Guardar alterações'}

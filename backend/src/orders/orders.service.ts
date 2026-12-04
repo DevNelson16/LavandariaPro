@@ -217,6 +217,8 @@ export class OrdersService {
     }
 
     // VERIFICAR FUNCIONÁRIO
+    let assignedEmployeeName = ''
+
     if (data.employeeId !== undefined) {
       const employee = await this.prisma.employee.findUnique({
         where: { id: data.employeeId },
@@ -225,6 +227,8 @@ export class OrdersService {
       if (!employee || !employee.active) {
         throw new BadRequestException('Funcionário não encontrado ou inativo.')
       }
+
+      assignedEmployeeName = employee.name
     }
 
     // PREPARAR DADOS
@@ -305,7 +309,7 @@ export class OrdersService {
             orderId: id,
             employeeId: requesterId,
             action: 'EMPLOYEE_ASSIGNED',
-            description: `Funcionário responsável alterado para o ID ${data.employeeId}.`,
+            description: `Funcionário responsável atribuído a ${assignedEmployeeName}.`,
           },
         })
       }
@@ -324,6 +328,16 @@ export class OrdersService {
             description: 'Data prevista de entrega atualizada.',
           },
         })
+      }
+
+      // BLOQUEAR EDIÇÃO DE ENCOMENDAS FINALIZADAS
+      if (
+        currentOrder.status === OrderStatus.DELIVERED ||
+        currentOrder.status === OrderStatus.CANCELLED
+      ) {
+        throw new BadRequestException(
+          'Não é possível editar uma encomenda entregue ou cancelada.',
+        )
       }
 
       return order
