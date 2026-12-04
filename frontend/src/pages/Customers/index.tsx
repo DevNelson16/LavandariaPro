@@ -86,6 +86,18 @@ function CustomersPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!name.trim()) {
+      setFormError('O nome do cliente é obrigatório.');
+      return;
+    }
+
+    const phoneDigits = phone.replace(/\D/g, '');
+
+    if (phoneDigits.length < 9) {
+      setFormError('Introduz um número de telefone válido, com pelo menos 9 dígitos.');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setFormError('');
