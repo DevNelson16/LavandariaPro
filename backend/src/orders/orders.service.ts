@@ -101,6 +101,25 @@ export class OrdersService {
       throw new NotFoundException('Cliente não encontrado ou inativo.')
     }
 
+    // VALIDAR DATA PREVISTA DE ENTREGA
+    if (data.estimatedDeliveryAt) {
+      const today = new Date()
+
+      const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, '0'),
+        String(today.getDate()).padStart(2, '0'),
+      ].join('-')
+
+      const deliveryDate = data.estimatedDeliveryAt.slice(0, 10)
+
+      if (deliveryDate < todayString) {
+        throw new BadRequestException(
+          'A data de entrega não pode ser anterior à data atual.',
+        )
+      }
+    }
+
     // DEFINIR FUNCIONÁRIO RESPONSÁVEL
     const employeeId = requesterRole === 'ADMIN' ? data.employeeId : requesterId
 

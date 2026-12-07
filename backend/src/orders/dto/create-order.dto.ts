@@ -8,6 +8,7 @@ import {
   IsArray,
   ValidateNested,
   ArrayMinSize,
+  MinDate,
 } from 'class-validator';
 
 import { Type } from 'class-transformer';
