@@ -75,10 +75,13 @@ export class PaymentsService {
       throw new NotFoundException('Encomenda não encontrada.')
     }
 
-    // IMPEDIR PAGAMENTO DE ENCOMENDAS CANCELADAS
-    if (order.status === OrderStatus.CANCELLED) {
+    // IMPEDIR PAGAMENTO DE ENCOMENDAS FINALIZADAS
+    if (
+      order.status === OrderStatus.CANCELLED ||
+      order.status === OrderStatus.DELIVERED
+    ) {
       throw new BadRequestException(
-        'Não é possível registar pagamento para uma encomenda cancelada.',
+        'Não é possível registar pagamento para uma encomenda entregue ou cancelada.',
       )
     }
 
