@@ -77,6 +77,17 @@ function ServicesPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!name.trim()) {
+      setFormError('O nome do serviço é obrigatório.');
+      return;
+    }
+
+    const servicePrice = Number(price);
+
+    if (!price.trim() || !Number.isFinite(servicePrice) || servicePrice <= 0) {
+      setFormError('O preço deve ser um valor numérico superior a zero.');
+      return;
+    }
 
     try {
       setIsSubmitting(true);
@@ -86,7 +97,7 @@ function ServicesPage() {
       const serviceData = {
         name: name.trim(),
         description: description.trim() || undefined,
-        price: Number(price),
+        price: servicePrice,
       };
 
       if (editingService) {
