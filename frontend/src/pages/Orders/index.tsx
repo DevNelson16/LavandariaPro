@@ -165,6 +165,21 @@ function OrdersPage() {
             return;
         }
 
+        if (estimatedDeliveryAt) {
+            const today = new Date();
+
+            const todayString = [
+                today.getFullYear(),
+                String(today.getMonth() + 1).padStart(2, '0'),
+                String(today.getDate()).padStart(2, '0'),
+            ].join('-');
+
+            if (estimatedDeliveryAt < todayString) {
+                setFormError('A data de entrega não pode ser anterior à data atual.');
+                return;
+            }
+        }
+
         if (
             orderItems.length === 0 ||
             orderItems.some(
