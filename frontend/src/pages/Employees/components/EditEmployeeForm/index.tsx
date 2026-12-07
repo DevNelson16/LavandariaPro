@@ -36,15 +36,29 @@ function EditEmployeeForm({
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!formData.name.trim()) {
+            setError('O nome do funcionário é obrigatório.');
+            return;
+        }
+
+        if (!formData.email.trim()) {
+            setError('O email do funcionário é obrigatório.');
+            return;
+        }
 
         setError(null);
         setIsSubmitting(true);
 
         const data: UpdateEmployeeData = {
-            name: formData.name,
-            email: formData.email,
+            name: formData.name.trim(),
+            email: formData.email.trim(),
             role: formData.role,
         };
+
+        if (formData.password.trim() && formData.password.length < 8) {
+            setError('A nova palavra-passe deve ter pelo menos 8 caracteres.');
+            return;
+        }
 
         if (formData.password.trim()) {
             data.password = formData.password;
