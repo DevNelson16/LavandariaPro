@@ -32,11 +32,30 @@ function CreateEmployeeForm({ onClose, onCreated }: CreateEmployeeFormProps) {
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
+        if (!formData.name.trim()) {
+            setError('O nome do funcionário é obrigatório.');
+            return;
+        }
+
+        if (!formData.email.trim()) {
+            setError('O email do funcionário é obrigatório.');
+            return;
+        }
+
         setError(null);
         setIsSubmitting(true);
 
         try {
-            await createEmployee(formData);
+            await createEmployee({
+                ...formData,
+                name: formData.name.trim(),
+                email: formData.email.trim(),
+            });
+
+            if (formData.password.length < 8) {
+                setError('A palavra-passe deve ter pelo menos 8 caracteres.');
+                return;
+            }
             onCreated();
             onClose();
         } catch {
