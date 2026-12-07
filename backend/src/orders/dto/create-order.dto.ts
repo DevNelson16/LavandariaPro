@@ -9,42 +9,45 @@ import {
   ValidateNested,
   ArrayMinSize,
   MinDate,
-} from 'class-validator';
+} from 'class-validator'
 
-import { Type } from 'class-transformer';
+import { Type } from 'class-transformer'
 
 class CreateOrderItemDto {
   @IsInt()
   @Min(1)
-  serviceId: number;
+  serviceId: number
 
   @IsInt()
   @Min(1)
-  quantity: number;
+  quantity: number
 }
 
 export class CreateOrderDto {
   @IsInt()
   @Min(1)
-  customerId: number;
+  customerId: number
 
   @IsOptional()
   @IsInt()
   @Min(1)
-  employeeId?: number;
+  employeeId?: number
 
   @IsOptional()
   @IsDateString()
-  estimatedDeliveryAt?: string;
+  @MinDate(new Date(), {
+    message: 'A data de entrega não pode ser anterior à data atual.',
+  })
+  estimatedDeliveryAt?: string
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  notes?: string;
+  notes?: string
 
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
-  items: CreateOrderItemDto[];
+  items: CreateOrderItemDto[]
 }
