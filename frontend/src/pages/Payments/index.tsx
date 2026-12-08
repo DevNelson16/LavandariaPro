@@ -133,8 +133,11 @@ function PaymentsPage() {
             );
 
             await loadData();
-        } catch {
-            setError('Não foi possível atualizar o pagamento.');
+        } catch (error: any) {
+            setError(
+                error.response?.data?.message ||
+                'Não foi possível atualizar o pagamento.'
+            );
         } finally {
             setIsSaving(false);
         }
