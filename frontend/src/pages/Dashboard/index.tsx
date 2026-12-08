@@ -13,8 +13,11 @@ function DashboardPage() {
 
     const [orders, setOrders] = useState<Order[]>([]);
     const today = new Date().toDateString();
+
     const [isLoadingOrders, setIsLoadingOrders] = useState(true);
     const [ordersError, setOrdersError] = useState<string | null>(null);
+
+    const isDashboardLoading = isLoadingOrders;
 
     const ordersToday = orders.filter(
         (order) => new Date(order.receivedAt).toDateString() === today
@@ -43,8 +46,6 @@ function DashboardPage() {
 
         return total;
     }, 0);
-
-
 
     useEffect(() => {
         async function loadOrders() {
@@ -102,28 +103,52 @@ function DashboardPage() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard
                         title="Encomendas de hoje"
-                        value={ordersToday}
+                        value={
+                            isDashboardLoading
+                                ? '...'
+                                : ordersError
+                                    ? '—'
+                                    : ordersToday
+                        }
                         description="Total de encomendas recebidas hoje"
                     />
 
                     <StatCard
                         title="Em processamento"
-                        value={ordersInProgress}
+                        value={
+                            isDashboardLoading
+                                ? '...'
+                                : ordersError
+                                    ? '—'
+                                    : ordersInProgress
+                        }
                         description="Encomendas em tratamento"
                     />
 
                     <StatCard
                         title="Prontas para entrega"
-                        value={ordersReady}
+                        value={
+                            isDashboardLoading
+                                ? '...'
+                                : ordersError
+                                    ? '—'
+                                    : ordersReady
+                        }
                         description="Aguardam levantamento"
                     />
 
                     <StatCard
                         title="Receita do mês"
-                        value={monthlyRevenue.toLocaleString('pt-PT', {
-                            style: 'currency',
-                            currency: 'EUR',
-                        })}
+                        value={
+                            isDashboardLoading
+                                ? '...'
+                                : ordersError
+                                    ? '—'
+                                    : monthlyRevenue.toLocaleString('pt-PT', {
+                                        style: 'currency',
+                                        currency: 'EUR',
+                                    })
+                        }
                         description="Total efetivamente recebido este mês"
                     />
                 </div>
