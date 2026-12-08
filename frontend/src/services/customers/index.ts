@@ -34,3 +34,13 @@ export async function deactivateCustomer (id: number): Promise<Customer> {
   const response = await api.delete<Customer>(`/customers/${id}`)
   return response.data
 }
+
+export async function getInactiveCustomers (): Promise<Customer[]> {
+  const response = await api.get<Customer[]>('/customers/inactive')
+  return response.data
+}
+
+export async function activateCustomer (id: number): Promise<Customer> {
+  const response = await api.patch<Customer>(`/customers/${id}/activate`)
+  return response.data
+}

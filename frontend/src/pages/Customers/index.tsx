@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 
 import {
   getCustomers,
+  getInactiveCustomers,
   createCustomer,
   updateCustomer,
   deactivateCustomer,
+  activateCustomer,
 } from '../../services/customers';
 
 import type { Customer } from '../../types/customers';
@@ -12,6 +14,8 @@ import { useAuth } from '../../context/Auth';
 
 function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [inactiveCustomers, setInactiveCustomers] = useState<Customer[]>([]);
+  const [activeTab, setActiveTab] = useState<'active' | 'inactive'>('active');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,8 +40,13 @@ function CustomersPage() {
         setLoading(true);
         setError('');
 
-        const data = await getCustomers();
-        setCustomers(data);
+        const [activeData, inactiveData] = await Promise.all([
+          getCustomers(),
+          isAdmin ? getInactiveCustomers() : Promise.resolve([]),
+        ]);
+
+        setCustomers(activeData);
+        setInactiveCustomers(inactiveData);
       } catch {
         setError('Não foi possível carregar os clientes.');
       } finally {
@@ -46,9 +55,12 @@ function CustomersPage() {
     }
 
     loadCustomers();
-  }, []);
+  }, [isAdmin]);
 
-  const filteredCustomers = customers.filter((customer) => {
+  const currentCustomers =
+    activeTab === 'active' ? customers : inactiveCustomers;
+
+  const filteredCustomers = currentCustomers.filter((customer) => {
     const searchTerm = search.toLowerCase();
 
     return (
@@ -94,7 +106,9 @@ function CustomersPage() {
     const phoneDigits = phone.replace(/\D/g, '');
 
     if (phoneDigits.length < 9) {
-      setFormError('Introduz um número de telefone válido, com pelo menos 9 dígitos.');
+      setFormError(
+        'Introduz um número de telefone válido, com pelo menos 9 dígitos.',
+      );
       return;
     }
 
@@ -152,7 +166,12 @@ function CustomersPage() {
     if (!confirmed) return;
 
     try {
-      await deactivateCustomer(customerId);
+      const deactivatedCustomer = await deactivateCustomer(customerId);
+
+      setInactiveCustomers((currentCustomers) => [
+        deactivatedCustomer,
+        ...currentCustomers,
+      ]);
 
       setCustomers((currentCustomers) =>
         currentCustomers.filter((customer) => customer.id !== customerId),
@@ -162,6 +181,26 @@ function CustomersPage() {
       setError('');
     } catch {
       setError('Não foi possível desativar o cliente.');
+    }
+  }
+
+  async function handleActivateCustomer(customerId: number) {
+    try {
+      const activatedCustomer = await activateCustomer(customerId);
+
+      setInactiveCustomers((currentCustomers) =>
+        currentCustomers.filter((customer) => customer.id !== customerId),
+      );
+
+      setCustomers((currentCustomers) => [
+        activatedCustomer,
+        ...currentCustomers,
+      ]);
+
+      setSuccessMessage('Cliente reativado com sucesso.');
+      setError('');
+    } catch {
+      setError('Não foi possível reativar o cliente.');
     }
   }
 
@@ -178,13 +217,15 @@ function CustomersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleNewCustomer}
-          className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
-        >
-          + Novo cliente
-        </button>
+        {activeTab === 'active' && (
+          <button
+            type="button"
+            onClick={handleNewCustomer}
+            className="rounded-md bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            + Novo cliente
+          </button>
+        )}
       </div>
 
       {successMessage && (
@@ -300,14 +341,42 @@ function CustomersPage() {
       )}
 
       <div className="rounded-lg border border-gray-200 bg-white p-5">
+        {isAdmin && (
+          <div className="mb-5 flex gap-2 border-b border-gray-200">
+            <button
+              type="button"
+              onClick={() => setActiveTab('active')}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
+                activeTab === 'active'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-text-muted hover:text-text-main'
+              }`}
+            >
+              Ativos ({customers.length})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('inactive')}
+              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
+                activeTab === 'inactive'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-text-muted hover:text-text-main'
+              }`}
+            >
+              Inativos ({inactiveCustomers.length})
+            </button>
+          </div>
+        )}
+
         <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-semibold text-text-main">
-              Lista de clientes
+              {activeTab === 'active' ? 'Clientes ativos' : 'Clientes inativos'}
             </h2>
 
             <p className="mt-1 text-sm text-text-muted">
-              {customers.length} clientes registados
+              {currentCustomers.length} clientes registados
             </p>
           </div>
 
@@ -367,23 +436,35 @@ function CustomersPage() {
 
                     <td className="px-4 py-4 text-right">
                       <div className="flex items-center justify-end gap-3">
-                        <button
-                          type="button"
-                          onClick={() => handleEditCustomer(customer)}
-                          className="text-primary transition hover:text-primary-hover"
-                        >
-                          Editar
-                        </button>
+                        {activeTab === 'active' ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleEditCustomer(customer)}
+                              className="text-primary transition hover:text-primary-hover"
+                            >
+                              Editar
+                            </button>
 
-                        {isAdmin && (
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeactivateCustomer(customer.id)
+                                }
+                                className="text-red-600 transition hover:text-red-700"
+                              >
+                                Desativar
+                              </button>
+                            )}
+                          </>
+                        ) : (
                           <button
                             type="button"
-                            onClick={() =>
-                              handleDeactivateCustomer(customer.id)
-                            }
-                            className="text-red-600 transition hover:text-red-700"
+                            onClick={() => handleActivateCustomer(customer.id)}
+                            className="text-primary transition hover:text-primary-hover"
                           >
-                            Desativar
+                            Reativar
                           </button>
                         )}
                       </div>

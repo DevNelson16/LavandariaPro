@@ -31,8 +31,8 @@ export class CustomersService {
     })
 
     if (!customer || !customer.active) {
-  throw new NotFoundException('Cliente não encontrado.')
-}
+      throw new NotFoundException('Cliente não encontrado.')
+    }
 
     return customer
   }
@@ -93,6 +93,40 @@ export class CustomersService {
       where: { id },
       data: {
         active: false,
+      },
+    })
+  }
+
+  // REATIVAR CLIENTE
+  async activate (id: number) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id },
+    })
+
+    if (!customer) {
+      throw new NotFoundException('Cliente não encontrado.')
+    }
+
+    if (customer.active) {
+      throw new ConflictException('Este cliente já está ativo.')
+    }
+
+    return this.prisma.customer.update({
+      where: { id },
+      data: {
+        active: true,
+      },
+    })
+  }
+
+  // LISTAR CLIENTES INATIVOS
+  async findInactive () {
+    return this.prisma.customer.findMany({
+      where: {
+        active: false,
+      },
+      orderBy: {
+        createdAt: 'desc',
       },
     })
   }

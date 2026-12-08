@@ -27,6 +27,13 @@ export class CustomersController {
     return this.customersService.findAll()
   }
 
+  // LISTAR CLIENTES INATIVOS
+  @Roles('ADMIN')
+  @Get('inactive')
+  findInactive () {
+    return this.customersService.findInactive()
+  }
+
   // CONSULTAR CLIENTE
   @Get(':id')
   findOne (@Param('id', ParseIntPipe) id: number) {
@@ -53,5 +60,12 @@ export class CustomersController {
   @Delete(':id')
   remove (@Param('id', ParseIntPipe) id: number) {
     return this.customersService.remove(id)
+  }
+
+  // REATIVAR CLIENTE
+  @Roles('ADMIN')
+  @Patch(':id/activate')
+  activate (@Param('id', ParseIntPipe) id: number) {
+    return this.customersService.activate(id)
   }
 }
