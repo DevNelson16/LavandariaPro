@@ -8,7 +8,6 @@ import {
   IsArray,
   ValidateNested,
   ArrayMinSize,
-  MinDate,
 } from 'class-validator'
 
 import { Type } from 'class-transformer'
@@ -35,9 +34,6 @@ export class CreateOrderDto {
 
   @IsOptional()
   @IsDateString()
-  @MinDate(new Date(), {
-    message: 'A data de entrega não pode ser anterior à data atual.',
-  })
   estimatedDeliveryAt?: string
 
   @IsOptional()
