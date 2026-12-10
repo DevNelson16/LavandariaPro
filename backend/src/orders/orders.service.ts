@@ -103,6 +103,8 @@ export class OrdersService {
 
     // VALIDAR DATA PREVISTA DE ENTREGA
     if (data.estimatedDeliveryAt) {
+      const deliveryDate = data.estimatedDeliveryAt.slice(0, 10)
+
       const today = new Date()
 
       const todayString = [
@@ -110,8 +112,6 @@ export class OrdersService {
         String(today.getMonth() + 1).padStart(2, '0'),
         String(today.getDate()).padStart(2, '0'),
       ].join('-')
-
-      const deliveryDate = data.estimatedDeliveryAt.slice(0, 10)
 
       if (deliveryDate < todayString) {
         throw new BadRequestException(
@@ -231,6 +231,25 @@ export class OrdersService {
       if (!allowedTransitions[currentOrder.status].includes(data.status)) {
         throw new BadRequestException(
           `Não é permitido alterar de ${currentOrder.status} para ${data.status}.`,
+        )
+      }
+    }
+
+    // VALIDAR DATA PREVISTA DE ENTREGA
+    if (data.estimatedDeliveryAt !== undefined) {
+      const deliveryDate = data.estimatedDeliveryAt.slice(0, 10)
+
+      const today = new Date()
+
+      const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, '0'),
+        String(today.getDate()).padStart(2, '0'),
+      ].join('-')
+
+      if (deliveryDate < todayString) {
+        throw new BadRequestException(
+          'A data de entrega não pode ser anterior à data atual.',
         )
       }
     }

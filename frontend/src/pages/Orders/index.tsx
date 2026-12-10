@@ -23,6 +23,8 @@ function OrdersPage() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [detailsError, setDetailsError] = useState<string | null>(null);
+    const [optionsError, setOptionsError] = useState<string | null>(null);
 
     const [searchTerm, setSearchTerm] = useState('');
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -102,7 +104,7 @@ function OrdersPage() {
                     employeesData.filter((item) => item.active)
                 );
             } catch {
-                setError(
+                setOptionsError(
                     'Não foi possível carregar os clientes, serviços e funcionários.'
                 );
             } finally {
@@ -117,11 +119,11 @@ function OrdersPage() {
         try {
             const data = await getOrders();
             setOrders(data);
+            setError(null);
         } catch {
             setError('Não foi possível atualizar as encomendas.');
         }
     }
-
     function handleServiceChange(index: number, serviceId: string) {
         setOrderItems((currentItems) =>
             currentItems.map((item, itemIndex) =>
@@ -228,8 +230,7 @@ function OrdersPage() {
                 })),
             });
 
-            const updatedOrders = await getOrders();
-            setOrders(updatedOrders);
+            await refreshOrders();
 
             setSelectedCustomerId('');
             setSelectedEmployeeId('');
@@ -248,11 +249,13 @@ function OrdersPage() {
     }
 
     async function handleSelectOrder(orderId: number) {
+        setDetailsError(null);
+
         try {
             const order = await getOrderById(orderId);
             setSelectedOrder(order);
         } catch {
-            setError('Não foi possível carregar os detalhes da encomenda.');
+            setDetailsError('Não foi possível carregar os detalhes da encomenda.');
         }
     }
 
@@ -553,6 +556,12 @@ function OrdersPage() {
                             />
                         </div>
 
+                        {optionsError && (
+                            <p className="mt-4 text-sm text-danger">
+                                {optionsError}
+                            </p>
+                        )}
+
                         {formError && (
                             <p className="mt-4 text-sm text-danger">
                                 {formError}
@@ -705,6 +714,12 @@ function OrdersPage() {
                     </table>
                 </div>
             </Card>
+
+            {detailsError && (
+                <p className="mb-4 text-sm text-red-600">
+                    {detailsError}
+                </p>
+            )}
 
             {selectedOrder && (
                 <OrderDetails
