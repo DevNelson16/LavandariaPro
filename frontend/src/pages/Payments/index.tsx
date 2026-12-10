@@ -62,16 +62,16 @@ function PaymentsPage() {
 
                 setAvailableOrders(eligibleOrders);
             }
-        } catch {
-            setError('Não foi possível carregar os dados dos pagamentos.');
         } finally {
             setIsLoading(false);
         }
     }
-
     useEffect(() => {
-        loadData();
+        loadData().catch(() => {
+            setError('Não foi possível carregar os dados dos pagamentos.');
+        });
     }, [isAdmin]);
+
 
     async function handleCreatePayment(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -96,7 +96,11 @@ function PaymentsPage() {
 
             setSuccess('Pagamento registado com sucesso.');
 
-            await loadData();
+            try {
+                await loadData();
+            } catch {
+                setError('O pagamento foi registado, mas não foi possível atualizar a lista.');
+            }
         } catch {
             setError('Não foi possível registar o pagamento. Verifica se a encomenda já tem um pagamento.');
         } finally {
@@ -132,7 +136,11 @@ function PaymentsPage() {
                     : 'Pagamento reembolsado com sucesso.'
             );
 
-            await loadData();
+            try {
+                await loadData();
+            } catch {
+                setError('O pagamento foi atualizado, mas não foi possível atualizar a lista.');
+            }
         } catch (error: any) {
             setError(
                 error.response?.data?.message ||
@@ -142,6 +150,7 @@ function PaymentsPage() {
             setIsSaving(false);
         }
     }
+
 
     const filteredPayments = payments.filter((payment) => {
         const search = searchTerm.toLowerCase().trim();
