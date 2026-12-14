@@ -218,6 +218,16 @@ export class OrdersService {
   async update (id: number, data: UpdateOrderDto, requesterId: number) {
     const currentOrder = await this.findOne(id)
 
+    // BLOQUEAR EDIÇÃO DE ENCOMENDAS FINALIZADAS
+    if (
+      currentOrder.status === OrderStatus.DELIVERED ||
+      currentOrder.status === OrderStatus.CANCELLED
+    ) {
+      throw new BadRequestException(
+        'Não é possível editar uma encomenda entregue ou cancelada.',
+      )
+    }
+
     // VALIDAR TRANSIÇÃO DE ESTADO
     if (data.status !== undefined && data.status !== currentOrder.status) {
       const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {

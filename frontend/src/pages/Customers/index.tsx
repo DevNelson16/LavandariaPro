@@ -346,11 +346,11 @@ function CustomersPage() {
             <button
               type="button"
               onClick={() => setActiveTab('active')}
-              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
-                activeTab === 'active'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text-main'
-              }`}
+              className={`border - b - 2 px - 4 py - 2 text - sm font - medium transition ${
+  activeTab === 'active'
+    ? 'border-primary text-primary'
+    : 'border-transparent text-text-muted hover:text-text-main'
+} `}
             >
               Ativos ({customers.length})
             </button>
@@ -358,11 +358,11 @@ function CustomersPage() {
             <button
               type="button"
               onClick={() => setActiveTab('inactive')}
-              className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
-                activeTab === 'inactive'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text-main'
-              }`}
+              className={`border - b - 2 px - 4 py - 2 text - sm font - medium transition ${
+  activeTab === 'inactive'
+    ? 'border-primary text-primary'
+    : 'border-transparent text-text-muted hover:text-text-main'
+} `}
             >
               Inativos ({inactiveCustomers.length})
             </button>
@@ -438,13 +438,15 @@ function CustomersPage() {
                       <div className="flex items-center justify-end gap-3">
                         {activeTab === 'active' ? (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => handleEditCustomer(customer)}
-                              className="text-primary transition hover:text-primary-hover"
-                            >
-                              Editar
-                            </button>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => handleEditCustomer(customer)}
+                                className="text-primary transition hover:text-primary-hover"
+                              >
+                                Editar
+                              </button>
+                            )}
 
                             {isAdmin && (
                               <button

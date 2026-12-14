@@ -47,6 +47,8 @@ export class CustomersController {
   }
 
   // ATUALIZAR CLIENTE
+  // ATUALIZAR CLIENTE
+  @Roles('ADMIN')
   @Patch(':id')
   update (
     @Param('id', ParseIntPipe) id: number,
