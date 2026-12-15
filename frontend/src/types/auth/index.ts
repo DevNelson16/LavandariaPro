@@ -1,13 +1,16 @@
+export type EmployeeRole = 'ADMIN' | 'EMPLOYEE';
+
 export interface LoginCredentials {
   email: string;
   password: string;
 }
+
 export interface AuthResponse {
   access_token: string;
   employee: {
-    id: string;
+    id: number;
     name: string;
     email: string;
-    role: string;
+    role: EmployeeRole;
   };
 }

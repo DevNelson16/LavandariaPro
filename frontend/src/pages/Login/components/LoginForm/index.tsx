@@ -29,7 +29,7 @@ function LoginForm() {
             signIn(authData);
             navigate('/dashboard')
         } catch {
-            setError("Nã foi possível iniciar a sessão. Verifique as suas credenciais.")
+            setError("Não foi possível iniciar a sessão. Verifique as suas credenciais.")
         } finally {
             setIsLoading(false)
         }
@@ -62,7 +62,7 @@ function LoginForm() {
             />
 
             {error && (
-                <p className='tex-sm text-danger' role='alert'>
+                <p className='text-sm text-danger' role='alert'>
                     {error}
                 </p>
             )}
