@@ -378,16 +378,6 @@ export class OrdersService {
         })
       }
 
-      // BLOQUEAR EDIÇÃO DE ENCOMENDAS FINALIZADAS
-      if (
-        currentOrder.status === OrderStatus.DELIVERED ||
-        currentOrder.status === OrderStatus.CANCELLED
-      ) {
-        throw new BadRequestException(
-          'Não é possível editar uma encomenda entregue ou cancelada.',
-        )
-      }
-
       return order
     })
   }
