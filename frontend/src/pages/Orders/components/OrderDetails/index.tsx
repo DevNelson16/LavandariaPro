@@ -5,7 +5,7 @@ import type {
     OrderActivityAction,
 } from '../../../../types/orders';
 import type { Employee } from '../../../../types/employees';
-import { useAuth } from '../../../../context/Auth';
+import { useAuth } from '../../../../context/Auth/useAuth';
 import { getEmployees } from '../../../../services/employees';
 import { updateOrder } from '../../../../services/orders';
 

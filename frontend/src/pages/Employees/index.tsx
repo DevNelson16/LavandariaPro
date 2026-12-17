@@ -21,8 +21,9 @@ function EmployeesPage() {
 
     const loadEmployees = useCallback(async () => {
         try {
-            setError(null);
             const data = await getEmployees();
+
+            setError(null);
             setEmployees(data);
         } catch {
             setError('Não foi possível carregar os funcionários.');
@@ -32,8 +33,30 @@ function EmployeesPage() {
     }, []);
 
     useEffect(() => {
-        loadEmployees();
-    }, [loadEmployees]);
+        let isMounted = true;
+
+        getEmployees()
+            .then((data) => {
+                if (isMounted) {
+                    setError(null);
+                    setEmployees(data);
+                }
+            })
+            .catch(() => {
+                if (isMounted) {
+                    setError('Não foi possível carregar os funcionários.');
+                }
+            })
+            .finally(() => {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     const handleToggleStatus = async (employee: Employee) => {
         const newStatus = !employee.active;
@@ -118,6 +141,7 @@ function EmployeesPage() {
                     </p>
                 </Card>
             </div>
+
             {statusError && (
                 <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
                     {statusError}
@@ -191,10 +215,13 @@ function EmployeesPage() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${employee.role === 'ADMIN'
-                                                ? 'bg-primary/10 text-primary'
-                                                : 'bg-gray-100 text-gray-700'
-                                                }`}>
+                                            <span
+                                                className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                                                    employee.role === 'ADMIN'
+                                                        ? 'bg-primary/10 text-primary'
+                                                        : 'bg-gray-100 text-gray-700'
+                                                }`}
+                                            >
                                                 {employee.role === 'ADMIN'
                                                     ? 'Administrador'
                                                     : 'Funcionário'}
@@ -202,10 +229,13 @@ function EmployeesPage() {
                                         </td>
 
                                         <td className="px-5 py-4">
-                                            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${employee.active
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-red-100 text-red-800'
-                                                }`}>
+                                            <span
+                                                className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                                                    employee.active
+                                                        ? 'bg-green-100 text-green-800'
+                                                        : 'bg-red-100 text-red-800'
+                                                }`}
+                                            >
                                                 {employee.active ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </td>
@@ -227,10 +257,11 @@ function EmployeesPage() {
                                                 type="button"
                                                 onClick={() => handleToggleStatus(employee)}
                                                 disabled={isUpdatingStatus === employee.id}
-                                                className={`ml-2 rounded-md border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${employee.active
-                                                    ? 'border-red-200 text-red-700 hover:bg-red-50'
-                                                    : 'border-green-200 text-green-700 hover:bg-green-50'
-                                                    }`}
+                                                className={`ml-2 rounded-md border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                                    employee.active
+                                                        ? 'border-red-200 text-red-700 hover:bg-red-50'
+                                                        : 'border-green-200 text-green-700 hover:bg-green-50'
+                                                }`}
                                             >
                                                 {isUpdatingStatus === employee.id
                                                     ? 'A atualizar...'

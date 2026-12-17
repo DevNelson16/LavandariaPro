@@ -9,7 +9,7 @@ import { getOrders, getOrderById, createOrder } from '../../services/orders';
 import { getCustomers } from '../../services/customers';
 import { getServices } from '../../services/services';
 import { getEmployees } from '../../services/employees';
-import { useAuth } from '../../context/Auth';
+import { useAuth } from '../../context/Auth/useAuth';
 
 import type { Order } from '../../types/orders';
 import type { Customer } from '../../types/customers';

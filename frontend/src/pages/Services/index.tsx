@@ -8,7 +8,7 @@ import {
 } from '../../services/services';
 
 import type { LaundryService } from '../../types/services';
-import { useAuth } from '../../context/Auth';
+import { useAuth } from '../../context/Auth/useAuth';
 
 function ServicesPage() {
   const [services, setServices] = useState<LaundryService[]>([]);

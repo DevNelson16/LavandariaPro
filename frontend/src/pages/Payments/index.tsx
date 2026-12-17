@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
-
+import { useCallback, useEffect, useState } from 'react';
 import Card from '../../components/ui/Card';
 import PaymentStatusBadge from '../../components/ui/PaymentStatusBadge';
 
 import { getPayments, createPayment, updatePayment } from '../../services/payments';
 import { getOrders } from '../../services/orders';
 
-import { useAuth } from '../../context/Auth';
+import { useAuth } from '../../context/Auth/useAuth';
 
 import type {
     Payment,
@@ -44,10 +43,8 @@ function PaymentsPage() {
     const [selectedOrderId, setSelectedOrderId] = useState('');
     const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('CASH');
 
-    async function loadData() {
+    const loadData = useCallback(async () => {
         try {
-            setError(null);
-
             const paymentData = await getPayments();
             setPayments(paymentData);
 
@@ -65,13 +62,49 @@ function PaymentsPage() {
         } finally {
             setIsLoading(false);
         }
-    }
-    useEffect(() => {
-        loadData().catch(() => {
-            setError('Não foi possível carregar os dados dos pagamentos.');
-        });
     }, [isAdmin]);
 
+    useEffect(() => {
+        let isMounted = true;
+
+        async function fetchInitialData() {
+            try {
+                const paymentData = await getPayments();
+
+                if (!isMounted) return;
+
+                setPayments(paymentData);
+
+                if (isAdmin) {
+                    const orderData = await getOrders();
+
+                    if (!isMounted) return;
+
+                    const eligibleOrders = orderData.filter(
+                        (order) =>
+                            allowedOrderStatuses.includes(order.status) &&
+                            !order.payment
+                    );
+
+                    setAvailableOrders(eligibleOrders);
+                }
+            } catch {
+                if (isMounted) {
+                    setError('Não foi possível carregar os dados dos pagamentos.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
+            }
+        }
+
+        void fetchInitialData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [isAdmin]);
 
     async function handleCreatePayment(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -150,7 +183,6 @@ function PaymentsPage() {
             setIsSaving(false);
         }
     }
-
 
     const filteredPayments = payments.filter((payment) => {
         const search = searchTerm.toLowerCase().trim();

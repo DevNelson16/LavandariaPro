@@ -3,7 +3,7 @@ import Button from '../../../../components/ui/Button';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { login } from '../../../../services/auth';
-import { useAuth } from '../../../../context/Auth';
+import { useAuth } from '../../../../context/Auth/useAuth';
 import { useNavigate } from 'react-router-dom';
 
 function LoginForm() {

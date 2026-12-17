@@ -10,7 +10,7 @@ import {
 } from '../../services/customers';
 
 import type { Customer } from '../../types/customers';
-import { useAuth } from '../../context/Auth';
+import { useAuth } from '../../context/Auth/useAuth';
 
 function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/Auth';
+import { useAuth } from '../../context/Auth/useAuth';
 import Button from '../../components/ui/Button';
 import StatCard from '../../components/ui/StatCard';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -12,7 +12,9 @@ function DashboardPage() {
     const navigate = useNavigate();
 
     const [orders, setOrders] = useState<Order[]>([]);
-    const today = new Date().toDateString();
+    const [currentDate] = useState(() => new Date());
+
+    const today = currentDate.toDateString();
 
     const [isLoadingOrders, setIsLoadingOrders] = useState(true);
     const [ordersError, setOrdersError] = useState<string | null>(null);
@@ -31,8 +33,8 @@ function DashboardPage() {
         (order) => order.status === 'READY'
     ).length;
 
-    const currentMonth = new Date().getMonth();
-    const currentYear = new Date().getFullYear();
+    const currentMonth = currentDate.getMonth();
+    const currentYear = currentDate.getFullYear();
 
     const monthlyRevenue = orders.reduce((total, order) => {
         if (
