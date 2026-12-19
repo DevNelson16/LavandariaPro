@@ -119,7 +119,7 @@ describe('EmployeesService', () => {
     it('deve criar um funcionário com password encriptada', async () => {
       mockPrismaService.employee.findUnique.mockResolvedValue(null);
       mockPrismaService.employee.create.mockImplementation(
-        async ({ data, select }) => ({
+        async ({ data }) => ({
           id: 2,
           name: data.name,
           email: data.email,
