@@ -14,6 +14,11 @@ export async function getServices (): Promise<LaundryService[]> {
   return response.data
 }
 
+export async function getPublicServices (): Promise<LaundryService[]> {
+  const response = await api.get<LaundryService[]>('/public/services')
+  return response.data
+}
+
 export async function createService (
   data: CreateServiceData
 ): Promise<LaundryService> {

@@ -1,15 +1,24 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import { AuthProvider } from './context/Auth';
+
 import LoginPage from './pages/Login';
+import HomePage from './pages/Home';
+import AboutPage from './pages/About';
+import ContactPage from './pages/Contact';
+import PublicServicesPage from './pages/PublicServices';
+
 import DashboardPage from './pages/Dashboard';
-import ProtectedRoute from './routes/ProtectedRoute';
-import MainLayout from './components/layout/MainLayout';
 import OrdersPage from './pages/Orders';
 import CustomersPage from './pages/Customers';
 import ServicesPage from './pages/Services';
 import PaymentsPage from './pages/Payments';
 import EmployeesPage from './pages/Employees';
+
+import PublicLayout from './components/layout/PublicLayout';
+import MainLayout from './components/layout/MainLayout';
+
+import ProtectedRoute from './routes/ProtectedRoute';
 import AdminRoute from './routes/AdminRoute';
 
 function App() {
@@ -17,8 +26,18 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<LoginPage />} />
+          {/* Área pública */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/servicos" element={<PublicServicesPage />} />
+            <Route path="/sobre" element={<AboutPage />} />
+            <Route path="/contactos" element={<ContactPage />} />
+          </Route>
 
+          {/* Autenticação */}
+          <Route path="/login" element={<LoginPage />} />
+
+          {/* Área privada */}
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
@@ -26,6 +45,7 @@ function App() {
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/payments" element={<PaymentsPage />} />
+
               <Route element={<AdminRoute />}>
                 <Route path="/employees" element={<EmployeesPage />} />
               </Route>
