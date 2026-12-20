@@ -64,6 +64,27 @@ describe('ServicesService', () => {
     });
   });
 
+  describe('findPublic', () => {
+    it('deve listar apenas serviços ativos por ordem decrescente de criação', async () => {
+      const services = [mockService];
+
+      mockPrismaService.service.findMany.mockResolvedValue(services);
+
+      const result = await service.findPublic();
+
+      expect(result).toEqual(services);
+
+      expect(mockPrismaService.service.findMany).toHaveBeenCalledWith({
+        where: {
+          active: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
+    });
+  });
+
   // FIND ONE
 
   describe('findOne', () => {

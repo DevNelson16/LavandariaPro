@@ -21,6 +21,18 @@ export class ServicesService {
     });
   }
 
+  // LISTAR SERVIÇOS ATIVOS PARA VISITANTES
+  async findPublic() {
+    return this.prisma.service.findMany({
+      where: {
+        active: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+
   // CONSULTAR SERVIÇO POR ID
   async findOne(id: number) {
     const service = await this.prisma.service.findUnique({
