@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-
+import PickupRequestPage from './pages/PickupRequest'
 import { AuthProvider } from './context/Auth';
 
 import LoginPage from './pages/Login';
@@ -32,6 +32,7 @@ function App() {
             <Route path="/servicos" element={<PublicServicesPage />} />
             <Route path="/sobre" element={<AboutPage />} />
             <Route path="/contactos" element={<ContactPage />} />
+            <Route path="/solicitar-recolha" element={<PickupRequestPage />} />
           </Route>
 
           {/* Autenticação */}

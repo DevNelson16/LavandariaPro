@@ -26,6 +26,13 @@ function Header() {
           </NavLink>
 
           <Link
+            to="/solicitar-recolha"
+            className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          >
+            Solicitar Recolha
+          </Link>
+
+          <Link
             to="/login"
             className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
           >
