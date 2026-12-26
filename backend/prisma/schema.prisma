@@ -46,7 +46,8 @@ model Service {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  orderItems OrderItem[]
+  orderItems         OrderItem[]
+  pickupRequestItems PickupRequestItem[]
 }
 
 // ENCOMENDAS
@@ -68,6 +69,7 @@ model Order {
   items           OrderItem[]
   payment         Payment?
   orderActivities OrderActivity[]
+  pickupRequest   PickupRequest?
 }
 
 // ARTIGOS DA ENCOMENDA
@@ -147,4 +149,56 @@ enum PaymentStatus {
   PAID
   PENDING
   REFUNDED
+}
+
+// PEDIDOS PÚBLICOS DE RECOLHA E ENTREGA
+model PickupRequest {
+  id              Int                 @id @default(autoincrement())
+  customerName    String
+  phone           String
+  email           String?
+  pickupAddress   String?
+  deliveryAddress String?
+  pickupDate      DateTime?
+  pickupTime      String?
+  deliveryDate    DateTime?
+  deliveryTime    String?
+  requestType     PickupRequestType
+  status          PickupRequestStatus @default(PENDING)
+  notes           String?             @db.Text
+  orderId         Int?                @unique
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  items PickupRequestItem[]
+  order Order?              @relation(fields: [orderId], references: [id])
+}
+
+// SERVIÇOS SOLICITADOS
+model PickupRequestItem {
+  id        Int      @id @default(autoincrement())
+  requestId Int
+  serviceId Int
+  quantity  Int
+  unitPrice Decimal  @db.Decimal(10, 2)
+  subtotal  Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  request PickupRequest @relation(fields: [requestId], references: [id])
+  service Service       @relation(fields: [serviceId], references: [id])
+}
+
+// MODALIDADE
+enum PickupRequestType {
+  PICKUP_ONLY
+  DELIVERY_ONLY
+  PICKUP_AND_DELIVERY
+}
+
+// ESTADO
+enum PickupRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CONVERTED
 }
