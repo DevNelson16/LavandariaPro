@@ -9,6 +9,7 @@ const navigationItems = [
     { label: 'Funcionários', path: '/employees', icon: '♧', adminOnly: true },
     { label: 'Pagamentos', path: '/payments', icon: '€' },
     { label: 'Relatórios', path: '/reports', icon: '▥' },
+    { label: 'Pedidos de Recolha', path: '/pickup-requests', icon: '⇄', adminOnly: true },
 ];
 
 function Sidebar() {

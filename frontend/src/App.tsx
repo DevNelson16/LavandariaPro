@@ -14,7 +14,7 @@ import CustomersPage from './pages/Customers';
 import ServicesPage from './pages/Services';
 import PaymentsPage from './pages/Payments';
 import EmployeesPage from './pages/Employees';
-
+import PickupRequestsPage from './pages/PickupRequests';
 import PublicLayout from './components/layout/PublicLayout';
 import MainLayout from './components/layout/MainLayout';
 
@@ -49,6 +49,7 @@ function App() {
 
               <Route element={<AdminRoute />}>
                 <Route path="/employees" element={<EmployeesPage />} />
+                <Route path="/pickup-requests" element={<PickupRequestsPage />} />
               </Route>
             </Route>
           </Route>
