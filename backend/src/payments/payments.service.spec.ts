@@ -50,6 +50,34 @@ describe('PaymentsService', () => {
       await expect(service.findAll()).resolves.toEqual(payments)
 
       expect(prismaMock.payment.findMany).toHaveBeenCalledOnce()
+
+      expect(prismaMock.payment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: {
+            order: {
+              include: {
+                customer: {
+                  select: {
+                    id: true,
+                    name: true,
+                    phone: true,
+                    email: true,
+                    address: true,
+                    active: true,
+                    createdAt: true,
+                    updatedAt: true,
+                  },
+                },
+                items: {
+                  include: {
+                    service: true,
+                  },
+                },
+              },
+            },
+          },
+        }),
+      )
     })
   })
 
@@ -68,6 +96,29 @@ describe('PaymentsService', () => {
       expect(prismaMock.payment.findUnique).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 1 },
+          include: {
+            order: {
+              include: {
+                customer: {
+                  select: {
+                    id: true,
+                    name: true,
+                    phone: true,
+                    email: true,
+                    address: true,
+                    active: true,
+                    createdAt: true,
+                    updatedAt: true,
+                  },
+                },
+                items: {
+                  include: {
+                    service: true,
+                  },
+                },
+              },
+            },
+          },
         }),
       )
     })

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { PaymentsController } from './payments.controller.js'
 import { PaymentsService } from './payments.service.js'
+import { Reflector } from '@nestjs/core'
+import { ROLES_KEY } from '../auth/decorators/roles.decorator.js'
 
 describe('PaymentsController', () => {
   let controller: PaymentsController
@@ -105,6 +107,36 @@ describe('PaymentsController', () => {
       paymentsService.update.mockRejectedValue(error)
 
       await expect(controller.update(10, data)).rejects.toThrow(error)
+    })
+  })
+
+  describe('permissões', () => {
+    const reflector = new Reflector()
+
+    it('deve permitir ADMIN e EMPLOYEE nas consultas', () => {
+      const roles = reflector.get<string[]>(ROLES_KEY, PaymentsController)
+
+      expect(roles).toEqual(['ADMIN', 'EMPLOYEE'])
+    })
+
+    it('deve permitir apenas ADMIN na criação de pagamentos', () => {
+      const roles = reflector.get<string[]>(
+        ROLES_KEY,
+        Object.getOwnPropertyDescriptor(PaymentsController.prototype, 'create')
+          ?.value,
+      )
+
+      expect(roles).toEqual(['ADMIN'])
+    })
+
+    it('deve permitir apenas ADMIN na atualização de pagamentos', () => {
+      const roles = reflector.get<string[]>(
+        ROLES_KEY,
+        Object.getOwnPropertyDescriptor(PaymentsController.prototype, 'update')
+          ?.value,
+      )
+
+      expect(roles).toEqual(['ADMIN'])
     })
   })
 })

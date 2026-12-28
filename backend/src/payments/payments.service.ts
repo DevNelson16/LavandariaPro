@@ -21,7 +21,18 @@ export class PaymentsService {
       include: {
         order: {
           include: {
-            customer: true,
+            customer: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+                email: true,
+                address: true,
+                active: true,
+                createdAt: true,
+                updatedAt: true,
+              },
+            },
             items: {
               include: {
                 service: true,
@@ -43,7 +54,18 @@ export class PaymentsService {
       include: {
         order: {
           include: {
-            customer: true,
+            customer: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+                email: true,
+                address: true,
+                active: true,
+                createdAt: true,
+                updatedAt: true,
+              },
+            },
             items: {
               include: {
                 service: true,
