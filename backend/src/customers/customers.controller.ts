@@ -17,6 +17,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js'
 import { RolesGuard } from '../auth/roles.guard.js'
 
 @Controller('customers')
+@Roles('ADMIN', 'EMPLOYEE')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CustomersController {
   constructor (private readonly customersService: CustomersService) {}
@@ -69,5 +70,12 @@ export class CustomersController {
   @Patch(':id/activate')
   activate (@Param('id', ParseIntPipe) id: number) {
     return this.customersService.activate(id)
+  }
+
+  // GERAR TOKEN DE ATIVAÇÃO DA CONTA DO CLIENTE
+  @Roles('ADMIN')
+  @Post(':id/account-activation')
+  generateActivationToken (@Param('id', ParseIntPipe) id: number) {
+    return this.customersService.generateActivationToken(id)
   }
 }

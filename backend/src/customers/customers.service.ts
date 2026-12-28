@@ -2,11 +2,25 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common'
 
+import { randomBytes, createHash } from 'node:crypto'
 import { PrismaService } from '../prisma/prisma.service.js'
 import { CreateCustomerDto } from './dto/create-customer.dto.js'
 import { UpdateCustomerDto } from './dto/update-customer.dto.js'
+
+// CAMPOS PERMITIDOS NAS RESPOSTAS DA API
+const customerSafeSelect = {
+  id: true,
+  name: true,
+  phone: true,
+  email: true,
+  address: true,
+  active: true,
+  createdAt: true,
+  updatedAt: true,
+} as const
 
 @Injectable()
 export class CustomersService {
@@ -18,6 +32,7 @@ export class CustomersService {
       where: {
         active: true,
       },
+      select: customerSafeSelect,
       orderBy: {
         createdAt: 'desc',
       },
@@ -28,6 +43,7 @@ export class CustomersService {
   async findOne (id: number) {
     const customer = await this.prisma.customer.findUnique({
       where: { id },
+      select: customerSafeSelect,
     })
 
     if (!customer || !customer.active) {
@@ -56,6 +72,7 @@ export class CustomersService {
 
     return this.prisma.customer.create({
       data,
+      select: customerSafeSelect,
     })
   }
 
@@ -82,10 +99,62 @@ export class CustomersService {
     return this.prisma.customer.update({
       where: { id },
       data,
+      select: customerSafeSelect,
     })
   }
 
-  // ELIMINAR CLIENTE
+  // GERAR TOKEN DE ATIVAÇÃO
+  async generateActivationToken (id: number) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        active: true,
+        hasAccount: true,
+      },
+    })
+
+    if (!customer || !customer.active) {
+      throw new NotFoundException('Cliente não encontrado.')
+    }
+
+    if (!customer.email) {
+      throw new ForbiddenException(
+        'O cliente precisa de ter um email registado.',
+      )
+    }
+
+    if (customer.hasAccount) {
+      throw new ConflictException(
+        'Este cliente já tem uma conta ativa.',
+      )
+    }
+
+    const token = randomBytes(32).toString('hex')
+
+    const tokenHash = createHash('sha256')
+      .update(token)
+      .digest('hex')
+
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000)
+
+    await this.prisma.customer.update({
+      where: { id },
+      data: {
+        activationTokenHash: tokenHash,
+        activationTokenExpiresAt: expiresAt,
+      },
+    })
+
+    return {
+      message: 'Token de ativação gerado.',
+      token,
+      expiresAt,
+    }
+  }
+
+  // ELIMINAR CLIENTE (DESATIVAR)
   async remove (id: number) {
     await this.findOne(id)
 
@@ -94,6 +163,7 @@ export class CustomersService {
       data: {
         active: false,
       },
+      select: customerSafeSelect,
     })
   }
 
@@ -101,6 +171,10 @@ export class CustomersService {
   async activate (id: number) {
     const customer = await this.prisma.customer.findUnique({
       where: { id },
+      select: {
+        id: true,
+        active: true,
+      },
     })
 
     if (!customer) {
@@ -116,6 +190,7 @@ export class CustomersService {
       data: {
         active: true,
       },
+      select: customerSafeSelect,
     })
   }
 
@@ -125,6 +200,7 @@ export class CustomersService {
       where: {
         active: false,
       },
+      select: customerSafeSelect,
       orderBy: {
         createdAt: 'desc',
       },
