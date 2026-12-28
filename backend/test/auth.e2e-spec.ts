@@ -1,18 +1,18 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import request from 'supertest';
-import { App } from 'supertest/types.js';
-import { beforeAll, afterAll, describe, it, vi } from 'vitest';
-import * as bcrypt from 'bcryptjs';
+import { Test, TestingModule } from '@nestjs/testing'
+import { INestApplication, ValidationPipe } from '@nestjs/common'
+import request from 'supertest'
+import { App } from 'supertest/types.js'
+import { beforeAll, afterAll, describe, it, vi } from 'vitest'
+import * as bcrypt from 'bcryptjs'
 
-import { AppModule } from '../src/app.module.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
+import { AppModule } from '../src/app.module.js'
+import { PrismaService } from '../src/prisma/prisma.service.js'
 
 describe('AuthController (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: INestApplication<App>
 
-  const adminPassword = 'Admin123!';
-  const employeePassword = 'Employee123!';
+  const adminPassword = 'Admin123!'
+  const employeePassword = 'Employee123!'
 
   const admin = {
     id: 1,
@@ -21,7 +21,7 @@ describe('AuthController (e2e)', () => {
     password: bcrypt.hashSync(adminPassword, 10),
     role: 'ADMIN',
     active: true,
-  };
+  }
 
   const employee = {
     id: 2,
@@ -30,7 +30,7 @@ describe('AuthController (e2e)', () => {
     password: bcrypt.hashSync(employeePassword, 10),
     role: 'EMPLOYEE',
     active: true,
-  };
+  }
 
   const inactiveEmployee = {
     id: 3,
@@ -39,30 +39,25 @@ describe('AuthController (e2e)', () => {
     password: bcrypt.hashSync('Inactive123!', 10),
     role: 'EMPLOYEE',
     active: false,
-  };
+  }
 
-  const employees = [admin, employee, inactiveEmployee];
+  const employees = [admin, employee, inactiveEmployee]
 
   const mockPrismaService = {
     employee: {
       findUnique: vi.fn(
-        async ({
-          where,
-        }: {
-          where: { email?: string; id?: number };
-        }) => {
+        async ({ where }: { where: { email?: string; id?: number } }) => {
           return (
             employees.find(
-              (item) =>
-                (where.email !== undefined &&
-                  item.email === where.email) ||
+              item =>
+                (where.email !== undefined && item.email === where.email) ||
                 (where.id !== undefined && item.id === where.id),
             ) ?? null
-          );
+          )
         },
       ),
     },
-  };
+  }
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -70,9 +65,9 @@ describe('AuthController (e2e)', () => {
     })
       .overrideProvider(PrismaService)
       .useValue(mockPrismaService)
-      .compile();
+      .compile()
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication()
 
     app.useGlobalPipes(
       new ValidationPipe({
@@ -80,14 +75,14 @@ describe('AuthController (e2e)', () => {
         forbidNonWhitelisted: true,
         transform: true,
       }),
-    );
+    )
 
-    await app.init();
-  });
+    await app.init()
+  })
 
   afterAll(async () => {
-    await app.close();
-  });
+    await app.close()
+  })
 
   describe('POST /auth/login', () => {
     it('deve autenticar um administrador com credenciais válidas', async () => {
@@ -97,18 +92,18 @@ describe('AuthController (e2e)', () => {
           email: admin.email,
           password: adminPassword,
         })
-        .expect(200);
+        .expect(200)
 
-      expect(response.body.access_token).toBeDefined();
+      expect(response.body.access_token).toBeDefined()
       expect(response.body.employee).toEqual({
         id: admin.id,
         name: admin.name,
         email: admin.email,
         role: admin.role,
-      });
+      })
 
-      expect(response.body.employee.password).toBeUndefined();
-    });
+      expect(response.body.employee.password).toBeUndefined()
+    })
 
     it('deve autenticar um funcionário com credenciais válidas', async () => {
       const response = await request(app.getHttpServer())
@@ -117,11 +112,11 @@ describe('AuthController (e2e)', () => {
           email: employee.email,
           password: employeePassword,
         })
-        .expect(200);
+        .expect(200)
 
-      expect(response.body.access_token).toBeDefined();
-      expect(response.body.employee.role).toBe('EMPLOYEE');
-    });
+      expect(response.body.access_token).toBeDefined()
+      expect(response.body.employee.role).toBe('EMPLOYEE')
+    })
 
     it('deve rejeitar uma palavra-passe incorreta', async () => {
       await request(app.getHttpServer())
@@ -130,8 +125,8 @@ describe('AuthController (e2e)', () => {
           email: admin.email,
           password: 'WrongPassword123!',
         })
-        .expect(401);
-    });
+        .expect(401)
+    })
 
     it('deve rejeitar um funcionário inexistente', async () => {
       await request(app.getHttpServer())
@@ -140,8 +135,8 @@ describe('AuthController (e2e)', () => {
           email: 'unknown@lavandariapro.test',
           password: 'Password123!',
         })
-        .expect(401);
-    });
+        .expect(401)
+    })
 
     it('deve rejeitar um funcionário inativo', async () => {
       await request(app.getHttpServer())
@@ -150,8 +145,8 @@ describe('AuthController (e2e)', () => {
           email: inactiveEmployee.email,
           password: 'Inactive123!',
         })
-        .expect(401);
-    });
+        .expect(401)
+    })
 
     it('deve rejeitar dados de autenticação inválidos', async () => {
       await request(app.getHttpServer())
@@ -160,9 +155,9 @@ describe('AuthController (e2e)', () => {
           email: 'email-invalido',
           password: adminPassword,
         })
-        .expect(400);
-    });
-  });
+        .expect(400)
+    })
+  })
 
   describe('GET /auth/profile', () => {
     it('deve permitir que um administrador consulte o perfil', async () => {
@@ -171,7 +166,7 @@ describe('AuthController (e2e)', () => {
         .send({
           email: admin.email,
           password: adminPassword,
-        });
+        })
 
       await request(app.getHttpServer())
         .get('/auth/profile')
@@ -179,10 +174,12 @@ describe('AuthController (e2e)', () => {
         .expect(200)
         .expect({
           id: admin.id,
+          name: admin.name,
           email: admin.email,
           role: admin.role,
-        });
-    });
+          type: 'employee',
+        })
+    })
 
     it('deve impedir que um funcionário consulte o perfil', async () => {
       const login = await request(app.getHttpServer())
@@ -190,18 +187,16 @@ describe('AuthController (e2e)', () => {
         .send({
           email: employee.email,
           password: employeePassword,
-        });
+        })
 
       await request(app.getHttpServer())
         .get('/auth/profile')
         .set('Authorization', `Bearer ${login.body.access_token}`)
-        .expect(403);
-    });
+        .expect(403)
+    })
 
     it('deve rejeitar o acesso sem token JWT', async () => {
-      await request(app.getHttpServer())
-        .get('/auth/profile')
-        .expect(401);
-    });
-  });
-});
+      await request(app.getHttpServer()).get('/auth/profile').expect(401)
+    })
+  })
+})
