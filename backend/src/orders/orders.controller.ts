@@ -11,6 +11,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common'
 
+import { Roles } from '../auth/decorators/roles.decorator.js'
+import { RolesGuard } from '../auth/roles.guard.js'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js'
 import { OrdersService } from './orders.service.js'
 import { CreateOrderDto } from './dto/create-order.dto.js'
@@ -18,7 +20,8 @@ import { UpdateOrderDto } from './dto/update-order.dto.js'
 import type { AuthenticatedRequest } from '../common/types/authenticated-request.js'
 
 @Controller('orders')
-@UseGuards(JwtAuthGuard)
+@Roles('ADMIN', 'EMPLOYEE')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class OrdersController {
   constructor (private readonly ordersService: OrdersService) {}
 
@@ -26,6 +29,13 @@ export class OrdersController {
   @Get()
   findAll () {
     return this.ordersService.findAll()
+  }
+
+  // CONSULTAR APENAS AS PRÓPRIAS ENCOMENDAS
+  @Roles('CUSTOMER')
+  @Get('my')
+  findMyOrders (@Req() request: AuthenticatedRequest) {
+    return this.ordersService.findByCustomerId(request.user.id)
   }
 
   // CONSULTAR ENCOMENDA POR ID

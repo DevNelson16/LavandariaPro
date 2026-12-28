@@ -39,6 +39,66 @@ export class OrdersService {
     })
   }
 
+    // CONSULTAR APENAS AS ENCOMENDAS DO CLIENTE AUTENTICADO
+  async findByCustomerId (customerId: number) {
+    return this.prisma.order.findMany({
+      where: {
+        customerId,
+      },
+      select: {
+        id: true,
+        status: true,
+        total: true,
+        receivedAt: true,
+        estimatedDeliveryAt: true,
+        deliveredAt: true,
+        createdAt: true,
+        updatedAt: true,
+
+        items: {
+          select: {
+            id: true,
+            quantity: true,
+            unitPrice: true,
+            subtotal: true,
+            service: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+              },
+            },
+          },
+        },
+
+        payment: {
+          select: {
+            amount: true,
+            method: true,
+            status: true,
+            paidAt: true,
+            createdAt: true,
+          },
+        },
+
+        orderActivities: {
+          select: {
+            id: true,
+            action: true,
+            description: true,
+            createdAt: true,
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    })
+  }
+
   // CONSULTAR ENCOMENDA POR ID
   async findOne (id: number) {
     const order = await this.prisma.order.findUnique({

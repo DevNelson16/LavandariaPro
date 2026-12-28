@@ -51,6 +51,47 @@ describe('OrdersService', () => {
     service = module.get<OrdersService>(OrdersService)
   })
 
+  describe('findByCustomerId', () => {
+    it('deve devolver apenas as encomendas do cliente autenticado', async () => {
+      const orders = [
+        {
+          id: 10,
+          status: OrderStatus.RECEIVED,
+          total: new Prisma.Decimal(20),
+        },
+      ]
+
+      prismaMock.order.findMany.mockResolvedValue(orders)
+
+      const result = await service.findByCustomerId(10)
+
+      expect(result).toEqual(orders)
+
+      expect(prismaMock.order.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            customerId: 10,
+          },
+        }),
+      )
+    })
+
+    it('não deve consultar dados de outros clientes', async () => {
+      prismaMock.order.findMany.mockResolvedValue([])
+
+      await service.findByCustomerId(10)
+
+      const query = prismaMock.order.findMany.mock.calls[0][0]
+
+      expect(query.where).toEqual({
+        customerId: 10,
+      })
+
+      expect(query.select).not.toHaveProperty('customer')
+      expect(query.select).not.toHaveProperty('employee')
+    })
+  })
+
   describe('findAll', () => {
     it('deve devolver todas as encomendas', async () => {
       const orders = [{ id: 1 }, { id: 2 }]
@@ -270,11 +311,7 @@ describe('OrdersService', () => {
       yesterday.setDate(yesterday.getDate() - 1)
 
       await expect(
-        service.update(
-          1,
-          { estimatedDeliveryAt: yesterday.toISOString() },
-          10,
-        ),
+        service.update(1, { estimatedDeliveryAt: yesterday.toISOString() }, 10),
       ).rejects.toThrow(BadRequestException)
     })
 
@@ -326,9 +363,9 @@ describe('OrdersService', () => {
         active: false,
       })
 
-      await expect(
-        service.update(1, { employeeId: 20 }, 10),
-      ).rejects.toThrow(BadRequestException)
+      await expect(service.update(1, { employeeId: 20 }, 10)).rejects.toThrow(
+        BadRequestException,
+      )
 
       expect(prismaMock.order.update).not.toHaveBeenCalled()
     })

@@ -12,6 +12,7 @@ describe('OrdersController', () => {
   const mockOrdersService = {
     findAll: vi.fn(),
     findOne: vi.fn(),
+    findByCustomerId: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
   }
@@ -37,6 +38,15 @@ describe('OrdersController', () => {
       id: 20,
       email: 'funcionario@lavandariapro.pt',
       role: 'EMPLOYEE',
+    },
+  } as unknown as AuthenticatedRequest
+  const customerRequest = {
+    user: {
+      id: 30,
+      name: 'Cliente Teste',
+      email: 'cliente@example.com',
+      role: 'CUSTOMER',
+      type: 'customer',
     },
   } as unknown as AuthenticatedRequest
 
@@ -75,6 +85,26 @@ describe('OrdersController', () => {
 
       expect(result).toEqual(mockOrder)
       expect(mockOrdersService.findOne).toHaveBeenCalledWith(1)
+    })
+  })
+
+  describe('findMyOrders', () => {
+    it('deve devolver apenas as encomendas do cliente autenticado', async () => {
+      const customerOrders = [
+        {
+          ...mockOrder,
+          customerId: 30,
+        },
+      ]
+
+      mockOrdersService.findByCustomerId.mockResolvedValue(customerOrders)
+
+      const result = await controller.findMyOrders(customerRequest)
+
+      expect(result).toEqual(customerOrders)
+
+      expect(mockOrdersService.findByCustomerId).toHaveBeenCalledWith(30)
+      expect(mockOrdersService.findByCustomerId).toHaveBeenCalledTimes(1)
     })
   })
 
