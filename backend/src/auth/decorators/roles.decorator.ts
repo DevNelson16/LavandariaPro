@@ -1,7 +1,7 @@
-import { SetMetadata } from "@nestjs/common";
-import { EmployeeRole } from "@prisma/client";
+import { SetMetadata } from '@nestjs/common';
+import type { AppRole } from '../../common/types/authenticated-request.js';
 
-export const ROLES_KEY = 'roles'
+export const ROLES_KEY = 'roles';
 
-export const Roles = (...roles: EmployeeRole[]) =>
-  SetMetadata(ROLES_KEY, roles)
+export const Roles = (...roles: AppRole[]) =>
+  SetMetadata(ROLES_KEY, roles);

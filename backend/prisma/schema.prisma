@@ -9,14 +9,18 @@ datasource db {
 
 // CLIENTES
 model Customer {
-  id        Int      @id @default(autoincrement())
-  name      String
-  phone     String   @unique
-  email     String?  @unique
-  address   String?
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                       Int      @id @default(autoincrement())
+  name                     String
+  phone                    String   @unique
+  email                    String?  @unique
+  password                 String?
+  hasAccount               Boolean  @default(false)
+  activationTokenHash      String?
+  activationTokenExpiresAt DateTime?
+  address                  String?
+  active                   Boolean  @default(true)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   orders Order[]
 }

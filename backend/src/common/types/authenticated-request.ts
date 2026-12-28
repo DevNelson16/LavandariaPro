@@ -1,10 +1,12 @@
 import { Request } from 'express';
-import { EmployeeRole } from '@prisma/client';
+
+export type AppRole = 'ADMIN' | 'EMPLOYEE' | 'CUSTOMER';
 
 export type AuthenticatedRequest = Request & {
   user: {
     id: number;
-    email: string;
-    role: EmployeeRole;
+    email: string | null;
+    role: AppRole;
+    type: 'employee' | 'customer';
   };
 };
