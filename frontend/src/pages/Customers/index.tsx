@@ -7,8 +7,9 @@ import {
   updateCustomer,
   deactivateCustomer,
   activateCustomer,
+  generateCustomerActivationToken,
 } from '../../services/customers';
-
+import type { CustomerActivationTokenResponse } from '../../services/customers';
 import type { Customer } from '../../types/customers';
 import { useAuth } from '../../context/Auth/useAuth';
 
@@ -30,6 +31,14 @@ function CustomersPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+
+  const [activationToken, setActivationToken] =
+    useState<CustomerActivationTokenResponse | null>(null);
+
+  const [isGeneratingActivationToken, setIsGeneratingActivationToken] =
+    useState(false);
+
+  const [activationTokenError, setActivationTokenError] = useState('');
 
   const { employee } = useAuth();
   const isAdmin = employee?.role === 'ADMIN';
@@ -204,6 +213,24 @@ function CustomersPage() {
     }
   }
 
+  async function handleGenerateActivationToken(customerId: number) {
+    try {
+      setIsGeneratingActivationToken(true);
+      setActivationTokenError('');
+      setActivationToken(null);
+
+      const response = await generateCustomerActivationToken(customerId);
+
+      setActivationToken(response);
+    } catch {
+      setActivationTokenError(
+        'Não foi possível gerar o token. Verifica se o cliente tem email e ainda não possui uma conta ativa.',
+      );
+    } finally {
+      setIsGeneratingActivationToken(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -231,6 +258,71 @@ function CustomersPage() {
       {successMessage && (
         <div className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
           {successMessage}
+        </div>
+      )}
+
+      {activationTokenError && (
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {activationTokenError}
+        </div>
+      )}
+
+      {activationToken && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="font-semibold text-blue-900">
+                Token de ativação gerado
+              </h2>
+
+              <p className="mt-1 text-sm text-blue-800">
+                Entrega este token ao cliente para que possa criar a sua palavra-passe.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActivationToken(null)}
+              className="text-sm text-blue-700 hover:text-blue-900"
+            >
+              Fechar
+            </button>
+          </div>
+
+          <div className="mt-4">
+            <label className="mb-1 block text-sm font-medium text-blue-900">
+              Token de ativação
+            </label>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                readOnly
+                value={activationToken.token}
+                className="min-w-0 flex-1 rounded-md border border-blue-200 bg-white px-3 py-2 font-mono text-sm"
+              />
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(activationToken.token);
+                }}
+                className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              >
+                Copiar token
+              </button>
+            </div>
+          </div>
+
+          <p className="mt-3 text-sm text-blue-900">
+            <strong>Expira em:</strong>{' '}
+            {new Date(activationToken.expiresAt).toLocaleString('pt-PT')}
+          </p>
+
+          <p className="mt-2 text-xs text-blue-800">
+            Este token só pode ser utilizado uma vez e expira após 30 minutos.
+            Não o partilhes com terceiros.
+          </p>
         </div>
       )}
 
@@ -346,11 +438,10 @@ function CustomersPage() {
             <button
               type="button"
               onClick={() => setActiveTab('active')}
-              className={`border - b - 2 px - 4 py - 2 text - sm font - medium transition ${
-  activeTab === 'active'
-    ? 'border-primary text-primary'
-    : 'border-transparent text-text-muted hover:text-text-main'
-} `}
+              className={`border - b - 2 px - 4 py - 2 text - sm font - medium transition ${activeTab === 'active'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-text-muted hover:text-text-main'
+                } `}
             >
               Ativos ({customers.length})
             </button>
@@ -358,11 +449,10 @@ function CustomersPage() {
             <button
               type="button"
               onClick={() => setActiveTab('inactive')}
-              className={`border - b - 2 px - 4 py - 2 text - sm font - medium transition ${
-  activeTab === 'inactive'
-    ? 'border-primary text-primary'
-    : 'border-transparent text-text-muted hover:text-text-main'
-} `}
+              className={`border - b - 2 px - 4 py - 2 text - sm font - medium transition ${activeTab === 'inactive'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-text-muted hover:text-text-main'
+                } `}
             >
               Inativos ({inactiveCustomers.length})
             </button>
@@ -445,6 +535,17 @@ function CustomersPage() {
                                 className="text-primary transition hover:text-primary-hover"
                               >
                                 Editar
+                              </button>
+                            )}
+
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                disabled={isGeneratingActivationToken}
+                                onClick={() => handleGenerateActivationToken(customer.id)}
+                                className="text-blue-600 transition hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {isGeneratingActivationToken ? 'A gerar...' : 'Ativar conta'}
                               </button>
                             )}
 

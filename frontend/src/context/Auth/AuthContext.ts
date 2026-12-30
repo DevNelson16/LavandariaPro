@@ -1,8 +1,13 @@
 import { createContext } from 'react';
-import type { AuthResponse } from '../../types/auth';
+import type {
+  AuthResponse,
+  EmployeeAuthResponse,
+  CustomerAuthResponse,
+} from '../../types/auth';
 
 export interface AuthContextData {
-  employee: AuthResponse['employee'] | null;
+  employee: EmployeeAuthResponse['employee'] | null;
+  customer: CustomerAuthResponse['customer'] | null;
   token: string | null;
   isAuthenticated: boolean;
   signIn: (data: AuthResponse) => void;

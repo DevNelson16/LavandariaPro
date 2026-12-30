@@ -89,3 +89,46 @@ export interface CreateOrderData {
   notes?: string;
   items: CreateOrderItem[];
 }
+
+export interface CustomerOrderService {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+export interface CustomerOrderItem {
+  id: number;
+  quantity: number;
+  unitPrice: string;
+  subtotal: string;
+  service: CustomerOrderService;
+}
+
+export interface CustomerOrderPayment {
+  amount: string;
+  method: 'CASH' | 'CARD' | 'MBWAY' | 'BANK_TRANSFER';
+  status: PaymentStatus;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface CustomerOrderActivity {
+  id: number;
+  action: OrderActivityAction;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface CustomerOrder {
+  id: number;
+  status: OrderStatus;
+  total: string;
+  receivedAt: string;
+  estimatedDeliveryAt: string | null;
+  deliveredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: CustomerOrderItem[];
+  payment: CustomerOrderPayment | null;
+  orderActivities: CustomerOrderActivity[];
+}

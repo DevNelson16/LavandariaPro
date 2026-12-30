@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { AuthResponse } from '../../types/auth';
+import type {
+  AuthResponse,
+  EmployeeAuthResponse,
+  CustomerAuthResponse,
+} from '../../types/auth';
 import { AuthContext } from './AuthContext';
 
 interface AuthProviderProps {
@@ -15,7 +19,25 @@ function getStoredAuth(): AuthResponse | null {
   }
 
   try {
-    return JSON.parse(storedAuth) as AuthResponse;
+    const authData: unknown = JSON.parse(storedAuth);
+
+    if (
+      typeof authData === 'object' &&
+      authData !== null &&
+      'access_token' in authData &&
+      typeof authData.access_token === 'string'
+    ) {
+      if ('employee' in authData && authData.employee) {
+        return authData as EmployeeAuthResponse;
+      }
+
+      if ('customer' in authData && authData.customer) {
+        return authData as CustomerAuthResponse;
+      }
+    }
+
+    sessionStorage.removeItem('lavandariapro_auth');
+    return null;
   } catch {
     sessionStorage.removeItem('lavandariapro_auth');
     return null;
@@ -25,7 +47,12 @@ function getStoredAuth(): AuthResponse | null {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [authData, setAuthData] = useState<AuthResponse | null>(getStoredAuth);
 
-  const employee = authData?.employee ?? null;
+  const employee =
+    authData && 'employee' in authData ? authData.employee : null;
+
+  const customer =
+    authData && 'customer' in authData ? authData.customer : null;
+
   const token = authData?.access_token ?? null;
   const isAuthenticated = Boolean(token);
 
@@ -43,6 +70,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     <AuthContext.Provider
       value={{
         employee,
+        customer,
         token,
         isAuthenticated,
         signIn,

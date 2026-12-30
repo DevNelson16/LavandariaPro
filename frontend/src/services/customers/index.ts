@@ -44,3 +44,19 @@ export async function activateCustomer (id: number): Promise<Customer> {
   const response = await api.patch<Customer>(`/customers/${id}/activate`)
   return response.data
 }
+
+export interface CustomerActivationTokenResponse {
+  message: string
+  token: string
+  expiresAt: string
+}
+
+export async function generateCustomerActivationToken (
+  id: number
+): Promise<CustomerActivationTokenResponse> {
+  const response = await api.post<CustomerActivationTokenResponse>(
+    `/customers/${id}/account-activation`
+  )
+
+  return response.data
+}

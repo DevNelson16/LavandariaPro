@@ -32,22 +32,31 @@ api.interceptors.response.use(
 
   error => {
     if (error.response?.status === 401) {
-      const requestUrl = error.config?.url
+      const requestUrl = error.config?.url;
 
-      // Não tratar credenciais incorretas como sessão expirada
-      if (!requestUrl?.includes('/auth/login')) {
-        sessionStorage.removeItem('lavandariapro_auth')
+      // Não tratar erros de autenticação como sessões expiradas
+      const isAuthenticationRequest =
+        requestUrl?.includes('/auth/login') ||
+        requestUrl?.includes('/auth/customer/login') ||
+        requestUrl?.includes('/auth/customer/activate');
 
-        sessionStorage.setItem('lavandariapro_session_expired', 'true')
+      if (!isAuthenticationRequest) {
+        const isCustomerRoute = window.location.pathname.startsWith('/cliente');
 
-        if (window.location.pathname !== '/login') {
-          window.location.assign('/login')
+        sessionStorage.removeItem('lavandariapro_auth');
+
+        sessionStorage.setItem('lavandariapro_session_expired', 'true');
+
+        const loginPath = isCustomerRoute ? '/cliente/login' : '/login';
+
+        if (window.location.pathname !== loginPath) {
+          window.location.assign(loginPath);
         }
       }
     }
 
-    return Promise.reject(error)
+    return Promise.reject(error);
   }
-)
+);
 
 export default api

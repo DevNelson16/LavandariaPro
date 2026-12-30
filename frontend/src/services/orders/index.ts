@@ -1,6 +1,10 @@
 import api from '../api'
-import type { Order, CreateOrderData, OrderStatus } from '../../types/orders'
-
+import type {
+  Order,
+  CreateOrderData,
+  OrderStatus,
+  CustomerOrder
+} from '../../types/orders'
 export interface UpdateOrderData {
   status?: OrderStatus
   employeeId?: number
@@ -28,5 +32,10 @@ export async function updateOrder (
   data: UpdateOrderData
 ): Promise<Order> {
   const response = await api.patch<Order>(`/orders/${id}`, data)
+  return response.data
+}
+
+export async function getMyOrders (): Promise<CustomerOrder[]> {
+  const response = await api.get<CustomerOrder[]>('/orders/my')
   return response.data
 }
