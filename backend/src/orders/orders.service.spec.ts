@@ -256,6 +256,99 @@ describe('OrdersService', () => {
       ).rejects.toThrow(BadRequestException)
     })
 
+    it('deve permitir a transição de IN_PROGRESS para READY', async () => {
+      const currentOrder = {
+        id: 1,
+        status: OrderStatus.IN_PROGRESS,
+        notes: null,
+        employeeId: 10,
+        estimatedDeliveryAt: null,
+        orderActivities: [],
+      }
+
+      prismaMock.order.findUnique.mockResolvedValue(currentOrder)
+      prismaMock.order.update.mockResolvedValue({
+        ...currentOrder,
+        status: OrderStatus.READY,
+      })
+      prismaMock.orderActivity.create.mockResolvedValue({})
+
+      await expect(
+        service.update(1, { status: OrderStatus.READY }, 10),
+      ).resolves.toMatchObject({
+        status: OrderStatus.READY,
+      })
+
+      expect(prismaMock.orderActivity.create).toHaveBeenCalledOnce()
+    })
+
+    it('deve permitir a transição de RECEIVED para CANCELLED', async () => {
+      prismaMock.order.findUnique.mockResolvedValue({
+        id: 1,
+        status: OrderStatus.RECEIVED,
+        notes: null,
+        employeeId: 10,
+        estimatedDeliveryAt: null,
+        orderActivities: [],
+      })
+
+      prismaMock.order.update.mockResolvedValue({
+        id: 1,
+        status: OrderStatus.CANCELLED,
+      })
+      prismaMock.orderActivity.create.mockResolvedValue({})
+
+      await expect(
+        service.update(1, { status: OrderStatus.CANCELLED }, 10),
+      ).resolves.toMatchObject({
+        status: OrderStatus.CANCELLED,
+      })
+
+      expect(prismaMock.orderActivity.create).toHaveBeenCalledOnce()
+    })
+
+    it('deve permitir a transição de IN_PROGRESS para CANCELLED', async () => {
+      prismaMock.order.findUnique.mockResolvedValue({
+        id: 1,
+        status: OrderStatus.IN_PROGRESS,
+        notes: null,
+        employeeId: 10,
+        estimatedDeliveryAt: null,
+        orderActivities: [],
+      })
+
+      prismaMock.order.update.mockResolvedValue({
+        id: 1,
+        status: OrderStatus.CANCELLED,
+      })
+      prismaMock.orderActivity.create.mockResolvedValue({})
+
+      await expect(
+        service.update(1, { status: OrderStatus.CANCELLED }, 10),
+      ).resolves.toMatchObject({
+        status: OrderStatus.CANCELLED,
+      })
+
+      expect(prismaMock.orderActivity.create).toHaveBeenCalledOnce()
+    })
+
+    it('deve rejeitar a transição de READY para CANCELLED', async () => {
+      prismaMock.order.findUnique.mockResolvedValue({
+        id: 1,
+        status: OrderStatus.READY,
+        notes: null,
+        employeeId: 10,
+        estimatedDeliveryAt: null,
+        orderActivities: [],
+      })
+
+      await expect(
+        service.update(1, { status: OrderStatus.CANCELLED }, 10),
+      ).rejects.toThrow(BadRequestException)
+
+      expect(prismaMock.order.update).not.toHaveBeenCalled()
+    })
+
     it('deve rejeitar transições de estado inválidas', async () => {
       prismaMock.order.findUnique.mockResolvedValue({
         id: 1,
