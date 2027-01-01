@@ -13,6 +13,7 @@ describe('AuthController (e2e)', () => {
 
   const adminPassword = 'Admin123!'
   const employeePassword = 'Employee123!'
+  const customerPassword = 'Customer123!'
 
   const admin = {
     id: 1,
@@ -41,6 +42,15 @@ describe('AuthController (e2e)', () => {
     active: false,
   }
 
+  const customer = {
+    id: 10,
+    name: 'Cliente Teste',
+    email: 'customer@lavandariapro.test',
+    password: bcrypt.hashSync(customerPassword, 10),
+    active: true,
+    hasAccount: true,
+  }
+
   const employees = [admin, employee, inactiveEmployee]
 
   const mockPrismaService = {
@@ -54,6 +64,21 @@ describe('AuthController (e2e)', () => {
                 (where.id !== undefined && item.id === where.id),
             ) ?? null
           )
+        },
+      ),
+    },
+
+    customer: {
+      findUnique: vi.fn(
+        async ({ where }: { where: { email?: string; id?: number } }) => {
+          if (
+            (where.email !== undefined && customer.email === where.email) ||
+            (where.id !== undefined && customer.id === where.id)
+          ) {
+            return customer
+          }
+
+          return null
         },
       ),
     },
@@ -159,6 +184,38 @@ describe('AuthController (e2e)', () => {
     })
   })
 
+  describe('POST /auth/customer/login', () => {
+    it('deve autenticar um cliente com credenciais válidas', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/auth/customer/login')
+        .send({
+          email: customer.email,
+          password: customerPassword,
+        })
+        .expect(200)
+
+      expect(response.body.access_token).toBeDefined()
+      expect(response.body.customer).toEqual({
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+        role: 'CUSTOMER',
+      })
+
+      expect(response.body.customer.password).toBeUndefined()
+    })
+
+    it('deve rejeitar uma palavra-passe incorreta', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/customer/login')
+        .send({
+          email: customer.email,
+          password: 'WrongPassword123!',
+        })
+        .expect(401)
+    })
+  })
+
   describe('GET /auth/profile', () => {
     it('deve permitir que um administrador consulte o perfil', async () => {
       const login = await request(app.getHttpServer())
@@ -197,6 +254,63 @@ describe('AuthController (e2e)', () => {
 
     it('deve rejeitar o acesso sem token JWT', async () => {
       await request(app.getHttpServer()).get('/auth/profile').expect(401)
+    })
+  })
+
+  describe('GET /auth/customer/profile', () => {
+    it('deve permitir que um cliente consulte o próprio perfil', async () => {
+      const login = await request(app.getHttpServer())
+        .post('/auth/customer/login')
+        .send({
+          email: customer.email,
+          password: customerPassword,
+        })
+
+      await request(app.getHttpServer())
+        .get('/auth/customer/profile')
+        .set('Authorization', `Bearer ${login.body.access_token}`)
+        .expect(200)
+        .expect({
+          id: customer.id,
+          name: customer.name,
+          email: customer.email,
+          role: 'CUSTOMER',
+          type: 'customer',
+        })
+    })
+
+    it('deve impedir que um funcionário consulte o perfil do cliente', async () => {
+      const login = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({
+          email: employee.email,
+          password: employeePassword,
+        })
+
+      await request(app.getHttpServer())
+        .get('/auth/customer/profile')
+        .set('Authorization', `Bearer ${login.body.access_token}`)
+        .expect(403)
+    })
+
+    it('deve impedir que um cliente consulte o perfil do administrador', async () => {
+      const login = await request(app.getHttpServer())
+        .post('/auth/customer/login')
+        .send({
+          email: customer.email,
+          password: customerPassword,
+        })
+
+      await request(app.getHttpServer())
+        .get('/auth/profile')
+        .set('Authorization', `Bearer ${login.body.access_token}`)
+        .expect(403)
+    })
+
+    it('deve rejeitar o acesso sem token JWT', async () => {
+      await request(app.getHttpServer())
+        .get('/auth/customer/profile')
+        .expect(401)
     })
   })
 })
