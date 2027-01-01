@@ -1,8 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { beforeAll, afterAll, describe, it, vi } from 'vitest';
+import { beforeAll, afterAll, describe, it, vi, expect } from 'vitest';
 import * as bcrypt from 'bcryptjs';
 
 import { AppModule } from '../src/app.module.js';
@@ -13,6 +14,8 @@ describe('OrdersController (e2e)', () => {
   let app: INestApplication<App>;
   let adminToken: string;
   let employeeToken: string;
+  let customerAToken: string;
+  let customerBToken: string;
 
   const adminPassword = 'Admin123!';
   const employeePassword = 'Employee123!';
@@ -36,6 +39,29 @@ describe('OrdersController (e2e)', () => {
   };
 
   const employees = [admin, employee];
+
+  const customers = [
+    {
+      id: 10,
+      name: 'Cliente A',
+      email: 'clienteA@teste.pt',
+      active: true,
+      hasAccount: true,
+    },
+    {
+      id: 20,
+      name: 'Cliente B',
+      email: 'clienteB@teste.pt',
+      active: true,
+      hasAccount: true,
+    },
+  ];
+
+  const customerOrders = [
+    { id: 101, customerId: 10, total: 25 },
+    { id: 102, customerId: 10, total: 15 },
+    { id: 201, customerId: 20, total: 40 },
+  ];
 
   const orderData = {
     id: 1,
@@ -69,6 +95,13 @@ describe('OrdersController (e2e)', () => {
         },
       ),
     },
+    customer: {
+      findUnique: vi.fn(
+        async ({ where }: { where: { id: number } }) => {
+          return customers.find((item) => item.id === where.id) ?? null;
+        },
+      ),
+    },
   };
 
   const mockOrdersService = {
@@ -76,6 +109,11 @@ describe('OrdersController (e2e)', () => {
     findOne: vi.fn().mockResolvedValue(orderData),
     create: vi.fn().mockResolvedValue(orderData),
     update: vi.fn().mockResolvedValue(orderData),
+    findByCustomerId: vi.fn(async (customerId: number) => {
+      return customerOrders
+        .filter((order) => order.customerId === customerId)
+        .map(({ customerId: _customerId, ...order }) => order);
+    }),
   };
 
   beforeAll(async () => {
@@ -117,6 +155,18 @@ describe('OrdersController (e2e)', () => {
       });
 
     employeeToken = employeeLogin.body.access_token;
+
+    const jwtService = app.get(JwtService);
+
+    customerAToken = await jwtService.signAsync({
+      sub: 10,
+      type: 'customer',
+    });
+
+    customerBToken = await jwtService.signAsync({
+      sub: 20,
+      type: 'customer',
+    });
   });
 
   afterAll(async () => {
@@ -146,12 +196,7 @@ describe('OrdersController (e2e)', () => {
           customerId: 1,
           employeeId: 2,
           notes: 'Nova encomenda',
-          items: [
-            {
-              serviceId: 1,
-              quantity: 1,
-            },
-          ],
+          items: [{ serviceId: 1, quantity: 1 }],
         })
         .expect(201);
     });
@@ -171,9 +216,7 @@ describe('OrdersController (e2e)', () => {
       await request(app.getHttpServer())
         .patch('/orders/1')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({
-          employeeId: 2,
-        })
+        .send({ employeeId: 2 })
         .expect(200);
     });
   });
@@ -200,12 +243,7 @@ describe('OrdersController (e2e)', () => {
         .send({
           customerId: 1,
           notes: 'Encomenda criada por funcionário',
-          items: [
-            {
-              serviceId: 1,
-              quantity: 2,
-            },
-          ],
+          items: [{ serviceId: 1, quantity: 2 }],
         })
         .expect(201);
     });
@@ -225,9 +263,7 @@ describe('OrdersController (e2e)', () => {
       await request(app.getHttpServer())
         .patch('/orders/1')
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({
-          employeeId: 1,
-        })
+        .send({ employeeId: 1 })
         .expect(403);
     });
 
@@ -238,6 +274,81 @@ describe('OrdersController (e2e)', () => {
         .send({
           estimatedDeliveryAt: '2027-01-20T12:00:00.000Z',
         })
+        .expect(403);
+    });
+  });
+
+  describe('Permissões CUSTOMER', () => {
+    it('deve permitir ao Cliente A consultar as próprias encomendas', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/orders/my')
+        .set('Authorization', `Bearer ${customerAToken}`)
+        .expect(200);
+
+      expect(response.body.map((order: { id: number }) => order.id))
+        .toEqual([101, 102]);
+    });
+
+    it('deve permitir ao Cliente B consultar as próprias encomendas', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/orders/my')
+        .set('Authorization', `Bearer ${customerBToken}`)
+        .expect(200);
+
+      expect(response.body.map((order: { id: number }) => order.id))
+        .toEqual([201]);
+    });
+
+    it('não deve devolver encomendas de outro cliente', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/orders/my')
+        .set('Authorization', `Bearer ${customerAToken}`)
+        .expect(200);
+
+      const orderIds = response.body.map(
+        (order: { id: number }) => order.id,
+      );
+
+      expect(orderIds).not.toContain(201);
+    });
+
+    it('deve impedir o cliente de listar todas as encomendas', async () => {
+      await request(app.getHttpServer())
+        .get('/orders')
+        .set('Authorization', `Bearer ${customerAToken}`)
+        .expect(403);
+    });
+
+    it('deve impedir o cliente de consultar uma encomenda diretamente', async () => {
+      await request(app.getHttpServer())
+        .get('/orders/101')
+        .set('Authorization', `Bearer ${customerAToken}`)
+        .expect(403);
+    });
+
+    it('deve impedir o cliente de criar encomendas diretamente', async () => {
+      await request(app.getHttpServer())
+        .post('/orders')
+        .set('Authorization', `Bearer ${customerAToken}`)
+        .send({
+          customerId: 10,
+          items: [{ serviceId: 1, quantity: 1 }],
+        })
+        .expect(403);
+    });
+
+    it('deve impedir o cliente de atualizar encomendas', async () => {
+      await request(app.getHttpServer())
+        .patch('/orders/101')
+        .set('Authorization', `Bearer ${customerAToken}`)
+        .send({ notes: 'Alteração não autorizada' })
+        .expect(403);
+    });
+
+    it('deve impedir o funcionário de utilizar a rota exclusiva do cliente', async () => {
+      await request(app.getHttpServer())
+        .get('/orders/my')
+        .set('Authorization', `Bearer ${employeeToken}`)
         .expect(403);
     });
   });
@@ -254,12 +365,7 @@ describe('OrdersController (e2e)', () => {
         .post('/orders')
         .send({
           customerId: 1,
-          items: [
-            {
-              serviceId: 1,
-              quantity: 1,
-            },
-          ],
+          items: [{ serviceId: 1, quantity: 1 }],
         })
         .expect(401);
     });
@@ -271,12 +377,7 @@ describe('OrdersController (e2e)', () => {
         .post('/orders')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          items: [
-            {
-              serviceId: 1,
-              quantity: 1,
-            },
-          ],
+          items: [{ serviceId: 1, quantity: 1 }],
         })
         .expect(400);
     });
@@ -298,12 +399,7 @@ describe('OrdersController (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           customerId: 1,
-          items: [
-            {
-              serviceId: 1,
-              quantity: 0,
-            },
-          ],
+          items: [{ serviceId: 1, quantity: 0 }],
         })
         .expect(400);
     });
@@ -312,9 +408,7 @@ describe('OrdersController (e2e)', () => {
       await request(app.getHttpServer())
         .patch('/orders/1')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({
-          status: 'INVALID_STATUS',
-        })
+        .send({ status: 'INVALID_STATUS' })
         .expect(400);
     });
   });
