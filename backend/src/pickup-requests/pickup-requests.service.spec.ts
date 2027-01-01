@@ -93,6 +93,7 @@ describe('PickupRequestsService', () => {
         items: [
           {
             serviceId: 1,
+            serviceName: 'Lavagem de tapetes',
             quantity: 2,
             unitPrice: 25,
             subtotal: 50,
@@ -109,16 +110,26 @@ describe('PickupRequestsService', () => {
 
       expect(mockPrismaService.service.findMany).toHaveBeenCalled()
 
-      expect(mockPrismaService.pickupRequest.create).toHaveBeenCalled()
+      const createCall =
+        mockPrismaService.pickupRequest.create.mock.calls[0][0]
 
-      expect(
-        mockPrismaService.pickupRequest.create.mock.calls[0][0].data,
-      ).toMatchObject({
+      expect(createCall.data).toMatchObject({
         customerName: createData.customerName,
         phone: createData.phone,
         requestType: createData.requestType,
         status: PickupRequestStatus.PENDING,
       })
+
+      expect(createCall.data.items.create).toHaveLength(1)
+
+      expect(createCall.data.items.create[0]).toMatchObject({
+        serviceId: 1,
+        serviceName: 'Lavagem de tapetes',
+        quantity: 2,
+      })
+
+      expect(createCall.data.items.create[0].unitPrice.toString()).toBe('25')
+      expect(createCall.data.items.create[0].subtotal.toString()).toBe('50')
     })
 
     it('deve rejeitar serviços inexistentes ou inativos', async () => {
@@ -364,6 +375,7 @@ describe('PickupRequestsService', () => {
       items: [
         {
           serviceId: 1,
+          serviceName: 'Lavagem de tapetes',
           quantity: 2,
           unitPrice: 25,
           subtotal: 50,
@@ -378,7 +390,7 @@ describe('PickupRequestsService', () => {
       total: 50,
     }
 
-    it('deve converter um pedido aprovado numa encomenda', async () => {
+    it('deve converter um pedido aprovado numa encomenda preservando o nome histórico do serviço', async () => {
       const transaction = {
         pickupRequest: {
           findUnique: vi.fn().mockResolvedValue(mockApprovedRequest),
@@ -407,7 +419,17 @@ describe('PickupRequestsService', () => {
 
       expect(result).toEqual(mockOrder)
 
-      expect(transaction.order.create).toHaveBeenCalled()
+      const orderCreateCall = transaction.order.create.mock.calls[0][0]
+      const createdItem = orderCreateCall.data.items.create[0]
+
+      expect(createdItem).toMatchObject({
+        serviceId: 1,
+        serviceName: 'Lavagem de tapetes',
+        quantity: 2,
+      })
+
+      expect(createdItem.unitPrice.toString()).toBe('25')
+      expect(createdItem.subtotal.toString()).toBe('50')
 
       expect(transaction.orderActivity.create).toHaveBeenCalledWith({
         data: {
@@ -527,6 +549,43 @@ describe('PickupRequestsService', () => {
           findUnique: vi.fn().mockResolvedValue({
             ...mockAdmin,
             role: EmployeeRole.EMPLOYEE,
+          }),
+        },
+      }
+
+      mockPrismaService.$transaction.mockImplementation(async callback =>
+        callback(transaction),
+      )
+
+      await expect(service.convert(1, 10)).rejects.toThrow(BadRequestException)
+    })
+
+    it('deve rejeitar a conversão quando o administrador não existe', async () => {
+      const transaction = {
+        pickupRequest: {
+          findUnique: vi.fn().mockResolvedValue(mockApprovedRequest),
+        },
+        employee: {
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+      }
+
+      mockPrismaService.$transaction.mockImplementation(async callback =>
+        callback(transaction),
+      )
+
+      await expect(service.convert(1, 10)).rejects.toThrow(BadRequestException)
+    })
+
+    it('deve rejeitar a conversão quando o administrador está inativo', async () => {
+      const transaction = {
+        pickupRequest: {
+          findUnique: vi.fn().mockResolvedValue(mockApprovedRequest),
+        },
+        employee: {
+          findUnique: vi.fn().mockResolvedValue({
+            ...mockAdmin,
+            active: false,
           }),
         },
       }
