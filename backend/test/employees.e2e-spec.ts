@@ -162,6 +162,42 @@ describe('EmployeesController (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
     });
+
+    it('deve aceitar uma password com exatamente 72 bytes', async () => {
+      await request(app.getHttpServer())
+        .post('/employees')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Funcionário Teste',
+          email: 'limite72@lavandariapro.test',
+          password: 'A'.repeat(72),
+        })
+        .expect(201);
+    });
+
+    it('deve rejeitar uma password com mais de 72 bytes', async () => {
+      await request(app.getHttpServer())
+        .post('/employees')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Funcionário Teste',
+          email: 'limite73@lavandariapro.test',
+          password: 'A'.repeat(73),
+        })
+        .expect(400);
+    });
+
+    it('deve validar o tamanho da password em bytes UTF-8', async () => {
+      await request(app.getHttpServer())
+        .post('/employees')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'Funcionário Teste',
+          email: 'unicode@lavandariapro.test',
+          password: 'é'.repeat(37),
+        })
+        .expect(400);
+    });
   });
 
   describe('Permissões EMPLOYEE', () => {
