@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { INestApplication, ValidationPipe } from '@nestjs/common'
+import { JwtService } from '@nestjs/jwt'
 import request from 'supertest'
 import { App } from 'supertest/types.js'
 import { beforeAll, afterAll, describe, it, vi } from 'vitest'
@@ -13,6 +14,7 @@ describe('ServicesController (e2e)', () => {
   let app: INestApplication<App>
   let adminToken: string
   let employeeToken: string
+  let customerToken: string
 
   const adminPassword = 'Admin123!'
   const employeePassword = 'Employee123!'
@@ -37,6 +39,14 @@ describe('ServicesController (e2e)', () => {
 
   const employees = [admin, employee]
 
+  const customer = {
+    id: 10,
+    name: 'Cliente Teste',
+    email: 'cliente@teste.pt',
+    active: true,
+    hasAccount: true,
+  }
+
   const serviceData = {
     id: 1,
     name: 'Lavagem de tapetes',
@@ -58,6 +68,11 @@ describe('ServicesController (e2e)', () => {
           )
         },
       ),
+    },
+    customer: {
+      findUnique: vi.fn(async ({ where }: { where: { id: number } }) => {
+        return where.id === customer.id ? customer : null
+      }),
     },
   }
 
@@ -112,6 +127,13 @@ describe('ServicesController (e2e)', () => {
       })
 
     employeeToken = employeeLogin.body.access_token
+
+    const jwtService = app.get(JwtService)
+
+    customerToken = await jwtService.signAsync({
+      sub: customer.id,
+      type: 'customer',
+    })
   })
 
   afterAll(async () => {
@@ -204,6 +226,22 @@ describe('ServicesController (e2e)', () => {
       await request(app.getHttpServer())
         .patch('/services/1/status?active=false')
         .set('Authorization', `Bearer ${employeeToken}`)
+        .expect(403)
+    })
+  })
+
+  describe('Permissões CUSTOMER', () => {
+    it('deve impedir clientes de listar serviços internos', async () => {
+      await request(app.getHttpServer())
+        .get('/services')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .expect(403)
+    })
+
+    it('deve impedir clientes de consultar serviços internos por ID', async () => {
+      await request(app.getHttpServer())
+        .get('/services/1')
+        .set('Authorization', `Bearer ${customerToken}`)
         .expect(403)
     })
   })

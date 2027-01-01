@@ -20,6 +20,7 @@ import { RolesGuard } from '../auth/roles.guard.js'
 
 @Controller('services')
 @UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'EMPLOYEE')
 export class ServicesController {
   constructor (private readonly servicesService: ServicesService) {}
 
