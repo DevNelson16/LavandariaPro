@@ -15,7 +15,7 @@ model Customer {
   email                    String?  @unique
   password                 String?
   hasAccount               Boolean  @default(false)
-  activationTokenHash      String?
+  activationTokenHash      String?  @unique
   activationTokenExpiresAt DateTime?
   address                  String?
   active                   Boolean  @default(true)
@@ -23,9 +23,11 @@ model Customer {
   updatedAt                DateTime @updatedAt
 
   orders Order[]
+
+  @@index([active, createdAt])
 }
 
-// FUNCIONÁRIOS
+// FUNCIONÃRIOS
 model Employee {
   id        Int          @id @default(autoincrement())
   name      String
@@ -40,7 +42,7 @@ model Employee {
   activities OrderActivity[] @relation("EmployeeActivities")
 }
 
-// SERVIÇOS
+// SERVIÃ‡OS
 model Service {
   id          Int      @id @default(autoincrement())
   name        String   @unique
@@ -52,6 +54,8 @@ model Service {
 
   orderItems         OrderItem[]
   pickupRequestItems PickupRequestItem[]
+
+  @@index([active, createdAt])
 }
 
 // ENCOMENDAS
@@ -74,6 +78,8 @@ model Order {
   payment         Payment?
   orderActivities OrderActivity[]
   pickupRequest   PickupRequest?
+
+  @@index([customerId, createdAt])
 }
 
 // ARTIGOS DA ENCOMENDA
@@ -103,7 +109,7 @@ model Payment {
   order Order @relation(fields: [orderId], references: [id])
 }
 
-// HISTÓRICO DE ATIVIDADES DAS ENCOMENDAS
+// HISTÃ“RICO DE ATIVIDADES DAS ENCOMENDAS
 model OrderActivity {
   id          Int                 @id @default(autoincrement())
   orderId     Int
@@ -155,7 +161,7 @@ enum PaymentStatus {
   REFUNDED
 }
 
-// PEDIDOS PÚBLICOS DE RECOLHA E ENTREGA
+// PEDIDOS PÃšBLICOS DE RECOLHA E ENTREGA
 model PickupRequest {
   id              Int                 @id @default(autoincrement())
   customerName    String
@@ -178,7 +184,7 @@ model PickupRequest {
   order Order?              @relation(fields: [orderId], references: [id])
 }
 
-// SERVIÇOS SOLICITADOS
+// SERVIÃ‡OS SOLICITADOS
 model PickupRequestItem {
   id        Int      @id @default(autoincrement())
   requestId Int
@@ -206,3 +212,4 @@ enum PickupRequestStatus {
   REJECTED
   CONVERTED
 }
+
