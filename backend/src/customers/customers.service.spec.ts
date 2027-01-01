@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ConflictException, NotFoundException } from '@nestjs/common'
+import {
+  ConflictException,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common'
+import { createHash } from 'node:crypto'
 import { Test, TestingModule } from '@nestjs/testing'
 
 import { CustomersService } from './customers.service.js'
@@ -461,6 +466,104 @@ describe('CustomersService', () => {
           createdAt: 'desc',
         },
       })
+    })
+  })
+
+  // GENERATE ACTIVATION TOKEN
+
+  describe('generateActivationToken', () => {
+    it('deve gerar um token e guardar apenas o seu hash SHA256', async () => {
+      mockPrismaService.customer.findUnique.mockResolvedValue({
+        id: 1,
+        email: 'nelson@example.com',
+        active: true,
+        hasAccount: false,
+      })
+
+      mockPrismaService.customer.update.mockResolvedValue({})
+
+      const before = Date.now()
+      const result = await service.generateActivationToken(1)
+      const after = Date.now()
+
+      const expectedHash = createHash('sha256')
+        .update(result.token)
+        .digest('hex')
+
+      expect(result.token).toMatch(/^[a-f0-9]{64}$/)
+
+      expect(result.message).toBe('Token de ativação gerado.')
+
+      expect(result.expiresAt.getTime()).toBeGreaterThanOrEqual(
+        before + 30 * 60 * 1000,
+      )
+
+      expect(result.expiresAt.getTime()).toBeLessThanOrEqual(
+        after + 30 * 60 * 1000,
+      )
+
+      expect(mockPrismaService.customer.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: {
+          activationTokenHash: expectedHash,
+          activationTokenExpiresAt: result.expiresAt,
+        },
+      })
+    })
+
+    it('deve lançar NotFoundException quando o cliente não existe', async () => {
+      mockPrismaService.customer.findUnique.mockResolvedValue(null)
+
+      await expect(
+        service.generateActivationToken(999),
+      ).rejects.toThrow(NotFoundException)
+
+      expect(mockPrismaService.customer.update).not.toHaveBeenCalled()
+    })
+
+    it('deve lançar NotFoundException quando o cliente está inativo', async () => {
+      mockPrismaService.customer.findUnique.mockResolvedValue({
+        id: 1,
+        email: 'nelson@example.com',
+        active: false,
+        hasAccount: false,
+      })
+
+      await expect(
+        service.generateActivationToken(1),
+      ).rejects.toThrow(NotFoundException)
+
+      expect(mockPrismaService.customer.update).not.toHaveBeenCalled()
+    })
+
+    it('deve lançar ForbiddenException quando o cliente não tem email', async () => {
+      mockPrismaService.customer.findUnique.mockResolvedValue({
+        id: 1,
+        email: null,
+        active: true,
+        hasAccount: false,
+      })
+
+      await expect(
+        service.generateActivationToken(1),
+      ).rejects.toThrow(ForbiddenException)
+
+      expect(mockPrismaService.customer.update).not.toHaveBeenCalled()
+    })
+
+    it('deve lançar ConflictException quando o cliente já tem conta', async () => {
+      mockPrismaService.customer.findUnique.mockResolvedValue({
+        id: 1,
+        email: 'nelson@example.com',
+        active: true,
+        hasAccount: true,
+      })
+
+      await expect(
+        service.generateActivationToken(1),
+      ).rejects.toThrow(ConflictException)
+
+      expect(mockPrismaService.customer.update).not.toHaveBeenCalled()
     })
   })
 })
