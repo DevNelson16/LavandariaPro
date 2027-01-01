@@ -56,6 +56,7 @@ export class PickupRequestsService {
 
       return {
         serviceId: item.serviceId,
+        serviceName: service.name,
         quantity: item.quantity,
         unitPrice,
         subtotal,
@@ -267,7 +268,7 @@ export class PickupRequestsService {
         new Prisma.Decimal(0),
       );
 
-      // CRIAR ENCOMENDA
+      // CRIAR ENCOMENDA PRESERVANDO OS DADOS HISTÓRICOS
       const order = await transaction.order.create({
         data: {
           customerId: customer.id,
@@ -281,6 +282,7 @@ export class PickupRequestsService {
           items: {
             create: request.items.map((item) => ({
               serviceId: item.serviceId,
+              serviceName: item.serviceName,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               subtotal: item.subtotal,

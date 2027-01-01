@@ -39,7 +39,7 @@ export class OrdersService {
     })
   }
 
-    // CONSULTAR APENAS AS ENCOMENDAS DO CLIENTE AUTENTICADO
+  // CONSULTAR APENAS AS ENCOMENDAS DO CLIENTE AUTENTICADO
   async findByCustomerId (customerId: number) {
     return this.prisma.order.findMany({
       where: {
@@ -223,6 +223,7 @@ export class OrdersService {
 
       return {
         serviceId: item.serviceId,
+        serviceName: service.name,
         quantity: item.quantity,
         unitPrice: service.price,
         subtotal,

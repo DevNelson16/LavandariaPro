@@ -242,6 +242,7 @@ async function main() {
           items: {
             create: order.items.map((item) => ({
               serviceId: item.service.id,
+              serviceName: item.service.name,
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               subtotal: item.subtotal,
